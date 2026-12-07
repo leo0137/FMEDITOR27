@@ -82,6 +82,7 @@ public class Fm27LayoutTests
             {
                 var club = Alloc(0xC8);
                 Put(club + 0xC0, Utf8(last == "Thielmann" ? "FC St. Pauli" : "Cerezo Osaka"));
+                Memory.Write(club + 0x0C, last == "Thielmann" ? 946 : 102213);
                 var team = Alloc(0x40);
                 Put(team + 0x30, club);
                 var contract = Alloc(0x50);
@@ -172,6 +173,7 @@ public class Fm27LayoutTests
         Assert.Equal(7, thielmann.Attributes.Single(a => a.Key == "finishing").DisplayValue);
         Assert.Equal(20, thielmann.Attributes.Single(a => a.Key == "loyalty").DisplayValue);
         Assert.Equal("FC St. Pauli", thielmann.ClubName);
+        Assert.Equal(946, thielmann.ClubId);
         Assert.Equal(18839, thielmann.Wage);
         Assert.Equal(new DateOnly(2031, 6, 30), thielmann.ContractEnd);
         Assert.Equal(10000, thielmann.MatchSharpness);

@@ -2,6 +2,7 @@ using System.Runtime.Versioning;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FmEditor.Core.Editing;
+using FmEditor.Core.Graphics;
 using FmEditor.Core.Loading;
 using FmEditor.Core.Memory;
 using FmEditor.Core.Mock;
@@ -28,6 +29,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? _searchDelay;
     private DataQualityVerdict _quality = DataQualityVerdict.Empty;
     private readonly List<PlayerDetailViewModel> _openDetails = [];
+    private GraphicsIndex? _graphics;
 
     /// <summary>
     /// Ein offenes Spielerfenster bekommt ein neues ViewModel (z. B. nach Wechsel auf Schreibrechte)
@@ -35,7 +37,33 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// </summary>
     public event Action<PlayerDetailViewModel, PlayerDetailViewModel?>? DetailReplaced;
 
-    public MainWindowViewModel(string baseDirectory) => _baseDirectory = baseDirectory;
+    public MainWindowViewModel(string baseDirectory)
+    {
+        _baseDirectory = baseDirectory;
+        _ = LoadGraphicsAsync();
+    }
+
+    /// <summary>Grafik-Index (Spielerbilder, Vereinslogos) im Hintergrund bauen und offenen Fenstern nachreichen.</summary>
+    private async Task LoadGraphicsAsync()
+    {
+        try
+        {
+            _graphics = await Task.Run(() =>
+            {
+                var root = GraphicsIndex.FindGraphicsFolder(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+                return root is null ? null : GraphicsIndex.Build(root);
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            _graphics = null; // ohne Grafikpaket gibt es Platzhalter
+        }
+
+        foreach (var detail in AllDetails())
+        {
+            detail.SetGraphics(_graphics);
+        }
+    }
 
     /// <summary>Gefilterte Spieler. Wird bei jeder Suche als Ganzes ersetzt (eine Änderung statt tausender).</summary>
     [ObservableProperty]
@@ -265,7 +293,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             {
                 StatusText = message;
                 SyncOtherViewsOf(row, created);
-            }) { CanEdit = IsWriteMode };
+            }, _graphics) { CanEdit = IsWriteMode };
             return created;
         }
         catch (Exception ex) when (IsReadFailure(ex))

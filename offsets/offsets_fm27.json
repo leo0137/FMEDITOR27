@@ -946,6 +946,11 @@
     "Club": {
       "size": "0xC8",
       "fields": {
+        "id": {
+          "offset": "0x0C",
+          "type": "uint32",
+          "label": "Vereins-ID (wie Logo-Pakete, z. B. 1. FC Köln 916)"
+        },
         "name": {
           "offset": "0xC0",
           "type": "string",

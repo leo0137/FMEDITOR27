@@ -1,6 +1,8 @@
 using System.Globalization;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FmEditor.Core.Editing;
+using FmEditor.Core.Graphics;
 using FmEditor.Core.Offsets;
 using FmEditor.Core.Players;
 using FmEditor.Core.Structs;
@@ -27,9 +29,14 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
     private readonly MemoryEditSession _session;
     private readonly Action<string> _report;
     private bool _suppressDate;
+    private GraphicsIndex? _graphics;
+    private int? _portraitKey;
+    private int? _logoKey;
 
-    public PlayerDetailViewModel(PlayerRow row, GameMemory game, PlayerParser parser, MemoryEditSession session, Action<string> report)
+    public PlayerDetailViewModel(PlayerRow row, GameMemory game, PlayerParser parser, MemoryEditSession session, Action<string> report,
+        GraphicsIndex? graphics = null)
     {
+        _graphics = graphics;
         _row = row;
         _parser = parser;
         _session = session;
@@ -63,9 +70,33 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
         BirthDate = ToDateTime(row.Player.DateOfBirth);
         _suppressDate = false;
         UpdateWarnings();
+        UpdatePictures();
     }
 
     public PlayerRow Row => _row;
+
+    /// <summary>Spielerbild aus den FM-Grafikpaketen (null = Platzhalter mit Initialen).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPortrait))]
+    public partial Bitmap? Portrait { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasClubLogo))]
+    public partial Bitmap? ClubLogo { get; private set; }
+
+    public bool HasPortrait => Portrait is not null;
+    public bool HasClubLogo => ClubLogo is not null;
+
+    public string Initials => string.Concat(_row.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Where(part => char.IsLetter(part[0])).Select(part => char.ToUpperInvariant(part[0])).Take(2).DefaultIfEmpty('?'));
+
+    /// <summary>Der Grafik-Index ist fertig (wird beim Start im Hintergrund gebaut).</summary>
+    public void SetGraphics(GraphicsIndex? graphics)
+    {
+        _graphics = graphics;
+        _portraitKey = _logoKey = null;
+        UpdatePictures();
+    }
     public bool HasBirthDate => _view.HasField("dateOfBirth");
     /// <summary>Alle Einzelwerte (Fähigkeit + Fitness), für Neu-Lesen.</summary>
     public IReadOnlyList<EditableValue> CoreValues { get; }
@@ -130,8 +161,45 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
         BirthDate = ToDateTime(player.DateOfBirth);
         _suppressDate = false;
         UpdateWarnings();
+        UpdatePictures();
         OnPropertyChanged(nameof(Subtitle));
         OnPropertyChanged(nameof(ContractText));
+    }
+
+    /// <summary>Lädt Bild und Logo nur, wenn sich die ID geändert hat (z. B. Vereinswechsel).</summary>
+    private void UpdatePictures()
+    {
+        var player = _row.Player;
+        if (_portraitKey != player.Id)
+        {
+            _portraitKey = player.Id;
+            Portrait = LoadPicture(_graphics?.FindPortrait(player.Id), 192);
+        }
+
+        if (_logoKey != player.ClubId)
+        {
+            _logoKey = player.ClubId;
+            ClubLogo = LoadPicture(player.ClubId is { } club ? _graphics?.FindClubLogo(club) : null, 96);
+        }
+    }
+
+    private static Bitmap? LoadPicture(string? path, int width)
+    {
+        if (path is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var stream = File.OpenRead(path);
+            return Bitmap.DecodeToWidth(stream, width);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException
+                                       or NotSupportedException)
+        {
+            return null; // kaputte Datei im Grafikpaket: Platzhalter statt Absturz
+        }
     }
 
     partial void OnBirthDateChanged(DateTime? value)

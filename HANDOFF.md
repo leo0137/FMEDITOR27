@@ -55,10 +55,13 @@ Alles live gemessen, nur lesend, gegen FMRTE geprüft. Vollständig in `offsets/
    die Anzeige nutzt dann Vor- und Nachname. Ursache war „Neu lesen“: Es las nur die beim Verbinden bekannten Adressen neu,
    später erzeugte Regens kamen nie in die Liste. Jetzt liest „Neu lesen“ den Vektor komplett neu und gleicht über
    Adresse + ID ab (`PlayerListMerge`): neue Spieler kommen dazu, weggefallene fliegen raus, offene Fenster bleiben.
-2. **Logos und Spielerbilder** im Spielerfenster. Quelle: Grafikpakete im FM-Ordner
-   `Dokumente\Sports Interactive\Football Manager 2027\graphics` (faces/logos, `config.xml` mit
-   `graphics/pictures/person/<ID>/portrait` bzw. `.../club/<ID>/logo`). Spieler-ID = `P+0x0C`. Vereins-ID im Club-Objekt
-   noch suchen. Ohne Paket neutralen Platzhalter zeigen. Nur lesend.
+2. **Logos und Spielerbilder** – im Branch, Live-Test in der App steht aus.
+   Vereins-ID = `Club+0x0C` (wie Personen; 1. FC Köln 916, Bayern 915, St. Pauli 946, Frauenteams ab 2.000.000.000),
+   live gegen das TCM27-Logo-Megapack geprüft. Grafikordner: `Dokumente\Sports Interactive\Football Manager 27\graphics`
+   (nicht „2027“). `GraphicsIndex` liest alle `config.xml` (`.../person/<ID>/portrait`, `.../club/<ID>/logo`) und sucht
+   die Datei wie das Spiel im Ordner der config.xml und dessen Unterordnern. Live: Index in 2,4 s, 59.382 von 125.415
+   Spielern mit Bild, 7.555 von 8.884 Vereinen mit Logo. Regens haben kein Bild → Initialen als Platzhalter.
+   Spielerfenster zeigt Bild links im Kopf und Logo neben dem Verein. `fmprobe grafik <Name>` zeigt die Zuordnung.
 3. **Moral David Nemeth:** Speicher zeigt 14, Leo hat 4 genannt. Nochmal in FMRTE vergleichen.
 4. **App live testen** mit v4 (Doppelklick-Fenster, Positionen, Fitness, Moral) und Rückmeldung einarbeiten.
 5. Danach Branch als PR nach `main` (nur mit Leos OK), dann Phase 3 (Vereine, Staff, Filter).

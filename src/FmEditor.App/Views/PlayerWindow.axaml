@@ -93,13 +93,25 @@
   <DockPanel>
     <!-- Kopfzeile: bleibt immer sichtbar -->
     <Border DockPanel.Dock="Top" Background="#1E2228" Padding="16,12">
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Spacing="2">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <!-- Spielerbild aus dem Grafikpaket, sonst Initialen -->
+        <Border Width="84" Height="84" CornerRadius="6" Background="#2A3038" ClipToBounds="True" Margin="0,0,14,0"
+                VerticalAlignment="Center">
+          <Panel>
+            <TextBlock Text="{Binding Initials}" FontSize="28" FontWeight="Bold" Opacity="0.45"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasPortrait}" />
+            <Image Source="{Binding Portrait}" Stretch="UniformToFill" IsVisible="{Binding HasPortrait}" />
+          </Panel>
+        </Border>
+        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
           <TextBlock Text="{Binding Row.Name}" FontSize="22" FontWeight="Bold" />
-          <TextBlock Text="{Binding Subtitle}" Opacity="0.8" />
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Image Source="{Binding ClubLogo}" Width="20" Height="20" IsVisible="{Binding HasClubLogo}" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding Subtitle}" Opacity="0.8" VerticalAlignment="Center" />
+          </StackPanel>
           <TextBlock Text="{Binding ContractText}" Opacity="0.65" />
         </StackPanel>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
           <ItemsControl ItemsSource="{Binding AbilityValues}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="12" /></ItemsPanelTemplate>
