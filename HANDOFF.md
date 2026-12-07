@@ -62,7 +62,9 @@ Alles live gemessen, nur lesend, gegen FMRTE geprüft. Vollständig in `offsets/
    die Datei wie das Spiel im Ordner der config.xml und dessen Unterordnern. Live: Index in 2,4 s, 59.382 von 125.415
    Spielern mit Bild, 7.555 von 8.884 Vereinen mit Logo. Regens haben kein Bild → Initialen als Platzhalter.
    Spielerfenster zeigt Bild links im Kopf und Logo neben dem Verein. `fmprobe grafik <Name>` zeigt die Zuordnung.
-3. **Moral David Nemeth:** Speicher zeigt 14, Leo hat 4 genannt. Nochmal in FMRTE vergleichen.
+3. ~~**Moral David Nemeth**~~ – erledigt (2026-12-07): Speicher `D+0x124` = 15, FMRTE zeigt zur selben Zeit 15.
+   Die alte Abweichung (14 gegen 4) kam vermutlich daher, dass zwischen den Messungen weitergespielt wurde: Moral,
+   Kondition und Frische ändern sich mit jedem Spieltag. Vergleiche mit FMRTE daher immer bei angehaltenem Spiel.
 4. **App live testen** mit v4 (Doppelklick-Fenster, Positionen, Fitness, Moral) und Rückmeldung einarbeiten.
 5. Danach Branch als PR nach `main` (nur mit Leos OK), dann Phase 3 (Vereine, Staff, Filter).
    Feature-Ideen aus FMRTE: Contract, Injury, Positions, Clone Center, Career Plans, Work Permit, Presets (Heal, Inspire).
