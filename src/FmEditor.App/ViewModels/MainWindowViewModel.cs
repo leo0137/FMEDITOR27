@@ -1,8 +1,8 @@
-using System.Collections.ObjectModel;
 using System.Runtime.Versioning;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FmEditor.Core.Editing;
+using FmEditor.Core.Loading;
 using FmEditor.Core.Memory;
 using FmEditor.Core.Mock;
 using FmEditor.Core.Offsets;
@@ -14,6 +14,9 @@ namespace FmEditor.App.ViewModels;
 
 public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 {
+    /// <summary>Wartezeit nach dem letzten Tastendruck, bevor die Suche filtert.</summary>
+    public static readonly TimeSpan SearchDelay = TimeSpan.FromMilliseconds(200);
+
     private readonly string _baseDirectory;
     private IMemoryProvider? _memory;
     private GameMemory? _game;
@@ -22,10 +25,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private int? _liveProcessId;
     private List<PlayerRow> _allPlayers = [];
     private bool _suppressWriteToggle;
+    private CancellationTokenSource? _searchDelay;
+    private DataQualityVerdict _quality = DataQualityVerdict.Empty;
 
     public MainWindowViewModel(string baseDirectory) => _baseDirectory = baseDirectory;
 
-    public ObservableCollection<PlayerRow> Players { get; } = [];
+    /// <summary>Gefilterte Spieler. Wird bei jeder Suche als Ganzes ersetzt (eine Änderung statt tausender).</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<PlayerRow> Players { get; set; } = [];
 
     [ObservableProperty]
     public partial string SearchText { get; set; } = "";
@@ -45,6 +52,22 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial string OffsetInfo { get; set; } = "";
 
+    /// <summary>Warnung zur Datenqualität (leer = Daten plausibel).</summary>
+    [ObservableProperty]
+    public partial string QualityWarning { get; set; } = "";
+
+    /// <summary>Ein Lade- oder Lesevorgang läuft im Hintergrund; Bedienung ist so lange gesperrt.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsIdle))]
+    [NotifyCanExecuteChangedFor(nameof(LoadMockCommand), nameof(AttachLiveCommand), nameof(RefreshCommand))]
+    public partial bool IsBusy { get; set; }
+
+    /// <summary>Fortschritt 0–100 des laufenden Vorgangs.</summary>
+    [ObservableProperty]
+    public partial double Progress { get; set; }
+
+    public bool IsIdle => !IsBusy;
+
     /// <summary>Schreibmodus an/aus. Standard ist aus (Nur-Lesen).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ModeText))]
@@ -63,37 +86,64 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public string MockWorldPath => Path.Combine(_baseDirectory, "testdata", "mock_world.json");
 
-    [RelayCommand]
-    private void LoadMock()
+    [RelayCommand(CanExecute = nameof(IsIdle))]
+    private Task LoadMock()
     {
         _liveProcessId = null;
-        Load(config => MockWorldBuilder.FromFile(MockWorldPath, config));
+        return LoadAsync(config => MockWorldBuilder.FromFile(MockWorldPath, config));
     }
 
-    [RelayCommand(CanExecute = nameof(CanAttachLive))]
-    private void AttachLive()
+    [RelayCommand(CanExecute = nameof(CanAttachLiveNow))]
+    private Task AttachLive()
     {
-        if (OperatingSystem.IsWindows())
+        if (!OperatingSystem.IsWindows())
         {
-            Load(LiveOpener(processId: null, allowWrites: false));
+            return Task.CompletedTask;
         }
+
+        return LoadAsync(LiveOpener());
     }
 
-    [RelayCommand]
-    private void Refresh()
+    [SupportedOSPlatform("windows")]
+    private Func<OffsetConfig, IMemoryProvider> LiveOpener() =>
+        config => OpenLiveProcess(config, processId: null, allowWrites: false);
+
+    [RelayCommand(CanExecute = nameof(IsIdle))]
+    private async Task Refresh()
     {
         if (_game is null || _parser is null)
         {
             return;
         }
 
-        foreach (var row in _allPlayers)
+        var game = _game;
+        var parser = _parser;
+        var rows = _allPlayers;
+        IsBusy = true;
+        StatusText = "Lese Spieler neu …";
+        try
         {
-            row.Update(_parser.Parse(_game.View(PlayerParser.StructName, row.Player.Address)));
-        }
+            var (fresh, failed) = await Task.Run(() => ReadAgain(game, parser, rows));
+            for (var i = 0; i < rows.Count; i++)
+            {
+                if (fresh[i] is { } player)
+                {
+                    rows[i].Update(player);
+                }
+            }
 
-        Detail?.Reload();
-        StatusText = $"{_allPlayers.Count} Spieler neu gelesen.";
+            Detail?.Reload();
+            StatusText = $"{rows.Count - failed} Spieler neu gelesen."
+                + (failed > 0 ? $" {failed} nicht lesbar (Spiel beendet oder Spielstand gewechselt? Dann neu verbinden)." : "");
+        }
+        catch (Exception ex) when (IsReadFailure(ex))
+        {
+            StatusText = "Neu lesen fehlgeschlagen: " + ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CanUndo))]
@@ -108,16 +158,37 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         RunUndo(() => _session!.UndoAll());
     }
 
-    public void Dispose() => _memory?.Dispose();
+    public void Dispose()
+    {
+        _searchDelay?.Cancel();
+        _searchDelay?.Dispose();
+        _memory?.Dispose();
+    }
+
+    private bool CanAttachLiveNow() => CanAttachLive && IsIdle;
 
     private bool CanUndo() => IsWriteMode && ChangeCount > 0;
 
-    partial void OnSearchTextChanged(string value) => ApplyFilter();
+    partial void OnSearchTextChanged(string value) => _ = ApplyFilterDelayedAsync();
 
-    partial void OnSelectedPlayerChanged(PlayerRow? value) =>
-        Detail = value is null || _game is null || _parser is null || _session is null
-            ? null
-            : new PlayerDetailViewModel(value, _game, _parser, _session, message => StatusText = message);
+    partial void OnSelectedPlayerChanged(PlayerRow? value)
+    {
+        if (value is null || _game is null || _parser is null || _session is null)
+        {
+            Detail = null;
+            return;
+        }
+
+        try
+        {
+            Detail = new PlayerDetailViewModel(value, _game, _parser, _session, message => StatusText = message);
+        }
+        catch (Exception ex) when (IsReadFailure(ex))
+        {
+            Detail = null;
+            StatusText = $"{value.Name} konnte nicht gelesen werden: {ex.Message}";
+        }
+    }
 
     partial void OnIsWriteModeChanged(bool value)
     {
@@ -135,11 +206,20 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 return;
             }
 
+            if (_quality == DataQualityVerdict.OffsetsLikelyWrong)
+            {
+                // Mit falschen Offsets würde in fremde Daten geschrieben – das kann den Spielstand beschädigen.
+                StatusText = "Schreiben gesperrt: Die gelesenen Daten sind unplausibel, die Offsets passen vermutlich nicht zur Spielversion.";
+                SetWriteModeSilently(false);
+                return;
+            }
+
             if (!_session.Game.Memory.CanWrite && _liveProcessId is { } pid && OperatingSystem.IsWindows())
             {
-                // Live-Prozess wurde nur lesend geöffnet: mit Schreibrechten neu verbinden.
-                Load(LiveOpener(pid, allowWrites: true));
-                SetWriteModeSilently(true); // Load() setzt den Schalter zurück
+                // Live-Prozess wurde nur lesend geöffnet: mit Schreibrechten neu öffnen. Die Spielerliste bleibt gültig,
+                // weil sich nur das Prozess-Handle ändert, nicht der Speicher des Spiels.
+                ReopenLive(pid);
+                SetWriteModeSilently(true); // UseSource() setzt den Schalter zurück
             }
 
             _session!.EnableWrites();
@@ -153,8 +233,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     }
 
     [SupportedOSPlatform("windows")]
-    private Func<OffsetConfig, IMemoryProvider> LiveOpener(int? processId, bool allowWrites) =>
-        config => OpenLiveProcess(config, processId, allowWrites);
+    private void ReopenLive(int processId)
+    {
+        var config = _game!.Config;
+        var provider = OpenLiveProcess(config, processId, allowWrites: true);
+        _memory?.Dispose();
+        UseSource(provider, config);
+        OnSelectedPlayerChanged(SelectedPlayer);
+    }
 
     [SupportedOSPlatform("windows")]
     private LiveWindowsMemoryProvider OpenLiveProcess(OffsetConfig config, int? processId, bool allowWrites)
@@ -175,48 +261,100 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         return provider;
     }
 
-    private void Load(Func<OffsetConfig, IMemoryProvider> open)
+    private async Task LoadAsync(Func<OffsetConfig, IMemoryProvider> open)
     {
+        IsBusy = true;
+        Progress = 0;
+        StatusText = "Lade Spieler …";
+        var progress = new Progress<LoadProgress>(p => Progress = p.Total == 0 ? 100 : 100.0 * p.Done / p.Total);
+        IMemoryProvider? memory = null;
         try
         {
-            var config = OffsetLoader.Load(OffsetsPath);
-            OffsetInfo = $"{config.Game} · Offsets {config.GameVersion}{(config.Verified ? "" : " (unverifiziert)")}";
-
-            var memory = open(config);
-            var game = new GameMemory(memory, config);
-            var parser = new PlayerParser(config);
-            var players = game.ReadCollection("players").Select(parser.Parse).ToList();
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var (config, opened, result) = await Task.Run(() =>
+            {
+                var config = OffsetLoader.Load(OffsetsPath);
+                memory = open(config);
+                var game = new GameMemory(memory, config);
+                return (config, memory, PlayerLoader.LoadAll(game, new PlayerParser(config), today, progress));
+            });
 
             _memory?.Dispose();
-            _memory = memory;
-            _game = game;
-            _parser = parser;
-            _session = new MemoryEditSession(game);
-            _session.Changed += (_, _) => ChangeCount = _session.History.Count;
-            ChangeCount = 0;
-            SetWriteModeSilently(false);
+            UseSource(opened, config);
+            OffsetInfo = $"{config.Game} · Offsets {config.GameVersion}{(config.Verified ? "" : " (unverifiziert)")}";
+            SourceName = opened.DisplayName;
 
-            var today = DateOnly.FromDateTime(DateTime.Today);
-            _allPlayers = players.Select(p => new PlayerRow(p, today)).OrderByDescending(r => r.CurrentAbility).ToList();
-            SourceName = memory.DisplayName;
+            _allPlayers = result.Players.Select(p => new PlayerRow(p, today)).OrderByDescending(r => r.CurrentAbility).ToList();
             SelectedPlayer = null;
             ApplyFilter();
-            StatusText = $"{players.Count} Spieler geladen.";
+
+            _quality = result.Quality.Verdict;
+            QualityWarning = result.Quality.Verdict is DataQualityVerdict.Good or DataQualityVerdict.Empty
+                ? ""
+                : result.Quality.Summary + (result.Quality.Issues.Count > 0 ? $" Häufigster Befund: {result.Quality.Issues[0].Check}." : "");
+            StatusText = $"{result.Players.Count} Spieler in {result.Duration.TotalSeconds:0.0} s geladen."
+                + (result.Skipped > 0 ? $" {result.Skipped} Einträge übersprungen (nicht lesbar)." : "");
         }
-        catch (Exception ex) when (ex is OffsetConfigException or GameMemoryException or MockWorldException
-                                       or InvalidOperationException or IOException or System.ComponentModel.Win32Exception
-                                       or NotSupportedException or UnauthorizedAccessException)
+        catch (Exception ex) when (IsReadFailure(ex) || ex is OffsetConfigException or MockWorldException or IOException
+                                       or System.ComponentModel.Win32Exception or NotSupportedException or UnauthorizedAccessException)
         {
+            if (!ReferenceEquals(memory, _memory))
+            {
+                memory?.Dispose();
+            }
+
             StatusText = "Fehler: " + ex.Message;
         }
+        finally
+        {
+            Progress = 100;
+            IsBusy = false;
+        }
     }
+
+    private void UseSource(IMemoryProvider memory, OffsetConfig config)
+    {
+        _memory = memory;
+        _game = new GameMemory(memory, config);
+        _parser = new PlayerParser(config);
+        _session = new MemoryEditSession(_game);
+        _session.Changed += (_, _) => ChangeCount = _session.History.Count;
+        ChangeCount = 0;
+        SetWriteModeSilently(false);
+    }
+
+    /// <summary>Liest alle Zeilen über einen Seiten-Cache neu; unlesbare Einträge werden null.</summary>
+    private static (Player?[] Fresh, int Failed) ReadAgain(GameMemory game, PlayerParser parser, List<PlayerRow> rows)
+    {
+        using var cache = new PageCachedMemoryProvider(game.Memory);
+        var cached = new GameMemory(cache, game.Config);
+        var fresh = new Player?[rows.Count];
+        var failed = 0;
+        for (var i = 0; i < rows.Count; i++)
+        {
+            if (PlayerLoader.TryParse(parser, cached.View(PlayerParser.StructName, rows[i].Player.Address), out var player, out _))
+            {
+                fresh[i] = player;
+            }
+            else
+            {
+                failed++;
+            }
+        }
+
+        return (fresh, failed);
+    }
+
+    private static bool IsReadFailure(Exception ex) =>
+        ex is MemoryAccessException or GameMemoryException or InvalidOperationException or KeyNotFoundException;
 
     private void RunUndo(Func<IReadOnlyList<UndoResult>> undo)
     {
         try
         {
             var results = undo();
-            Refresh();
+            ReloadRowsTouchedBy(results);
+            Detail?.Reload();
             var conflicts = results.Count(r => r.GameChangedValue);
             StatusText = $"{results.Count} Änderung(en) zurückgenommen."
                 + (conflicts > 0 ? $" Hinweis: {conflicts} Wert(e) hatte das Spiel inzwischen selbst verändert." : "");
@@ -227,6 +365,26 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Liest nur die Zeilen neu, deren Speicher ein Undo verändert hat.</summary>
+    private void ReloadRowsTouchedBy(IReadOnlyList<UndoResult> results)
+    {
+        if (_game is null || _parser is null || results.Count == 0)
+        {
+            return;
+        }
+
+        var size = (ulong)_game.Config.Structs[PlayerParser.StructName].Size;
+        foreach (var row in _allPlayers)
+        {
+            var start = row.Player.Address;
+            if (results.Any(r => r.Edit.Address >= start && r.Edit.Address < start + size)
+                && PlayerLoader.TryParse(_parser, _game.View(PlayerParser.StructName, start), out var player, out _))
+            {
+                row.Update(player);
+            }
+        }
+    }
+
     private void SetWriteModeSilently(bool value)
     {
         _suppressWriteToggle = true;
@@ -234,15 +392,27 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _suppressWriteToggle = false;
     }
 
+    private async Task ApplyFilterDelayedAsync()
+    {
+        _searchDelay?.Cancel();
+        _searchDelay?.Dispose();
+        var cts = _searchDelay = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(SearchDelay, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        ApplyFilter();
+    }
+
     private void ApplyFilter()
     {
         var search = SearchText.Trim();
-        Players.Clear();
-        foreach (var row in _allPlayers.Where(r => search.Length == 0 || r.Matches(search)))
-        {
-            Players.Add(row);
-        }
-
-        SelectedPlayer ??= Players.FirstOrDefault();
+        Players = search.Length == 0 ? _allPlayers : _allPlayers.Where(r => r.Matches(search)).ToList();
+        SelectedPlayer ??= Players.Count > 0 ? Players[0] : null;
     }
 }

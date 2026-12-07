@@ -35,7 +35,7 @@
 
     <!-- Editier-Leiste: Modus und Undo -->
     <Border DockPanel.Dock="Top" Background="#191C21" Padding="12,6" BorderBrush="#2A2F37" BorderThickness="0,1,0,1">
-      <StackPanel Orientation="Horizontal" Spacing="10">
+      <StackPanel Orientation="Horizontal" Spacing="10" IsEnabled="{Binding IsIdle}">
         <Border Background="#2E7D32" CornerRadius="4" Padding="10,4" VerticalAlignment="Center"
                 IsVisible="{Binding !IsWriteMode}">
           <TextBlock Text="{Binding ModeText}" FontWeight="Bold" Foreground="White" />
@@ -55,6 +55,16 @@
       </StackPanel>
     </Border>
 
+    <!-- Hinweis zur Datenqualität (z. B. Offsets passen nicht zur Spielversion) -->
+    <Border DockPanel.Dock="Top" Background="#4A3410" Padding="12,6"
+            IsVisible="{Binding QualityWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <TextBlock Text="{Binding QualityWarning}" Foreground="#FFD180" TextWrapping="Wrap" />
+    </Border>
+
+    <!-- Fortschritt beim Laden -->
+    <ProgressBar DockPanel.Dock="Top" Height="3" MinHeight="3" Minimum="0" Maximum="100" Value="{Binding Progress}"
+                 IsVisible="{Binding IsBusy}" />
+
     <!-- Statusleiste -->
     <Border DockPanel.Dock="Bottom" Background="#1E2228" Padding="12,4">
       <Grid ColumnDefinitions="*,Auto,Auto">
@@ -64,7 +74,7 @@
       </Grid>
     </Border>
 
-    <Grid ColumnDefinitions="*,6,440">
+    <Grid ColumnDefinitions="*,6,440" IsEnabled="{Binding IsIdle}">
       <DataGrid ItemsSource="{Binding Players}" SelectedItem="{Binding SelectedPlayer}"
                 IsReadOnly="True" CanUserSortColumns="True" GridLinesVisibility="Horizontal"
                 HeadersVisibility="Column">

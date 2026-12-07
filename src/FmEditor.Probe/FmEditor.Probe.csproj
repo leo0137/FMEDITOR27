@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Mess-Werkzeug: durchsucht FM27 (oder eine Datei) nur lesend, um Offsets zu ermitteln. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>FmEditor.Probe</RootNamespace>
+    <AssemblyName>fmprobe</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FmEditor.Core\FmEditor.Core.csproj" />
+    <ProjectReference Include="..\FmEditor.Memory.Windows\FmEditor.Memory.Windows.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\offsets\*.json" Link="offsets\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

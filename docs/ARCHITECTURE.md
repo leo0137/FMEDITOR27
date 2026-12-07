@@ -24,8 +24,24 @@ OffsetConfig    MemoryReader / PointerChain / PatternScanner
                      ▼
               IMemoryProvider
               ├─ LiveWindowsMemoryProvider   (ReadProcessMemory, WriteProcessMemory, VirtualQueryEx)
-              └─ MockMemoryProvider          (Byte-Arrays; befüllt vom MockWorldBuilder)
+              ├─ MockMemoryProvider          (Byte-Arrays; befüllt vom MockWorldBuilder)
+              ├─ FileMemoryProvider          (Datei schreibgeschützt eingeblendet, z. B. entpackter Spielstand)
+              └─ PageCachedMemoryProvider    (4-KB-Seiten-Cache über einer Quelle, für Massen-Lesen)
 ```
+
+### Laden (`Loading/`)
+
+- `PlayerLoader` liest alle Spieler über einen `PageCachedMemoryProvider`: statt einzelner `ReadProcessMemory`-Aufrufe je Feld
+  werden ganze Seiten gelesen. Ein unlesbarer Eintrag wird übersprungen und gezählt, statt das Laden abzubrechen.
+- `DataQualityCheck` bewertet das Ergebnis: Namen lesbar, Werte innerhalb `min`/`max` der Offset-Datei, Alter 10–80, IDs eindeutig.
+  Sind weniger als 60 % der Spieler stimmig, meldet die App „Offsets passen vermutlich nicht zur Spielversion“.
+- Die App lädt und liest im Hintergrund (Fortschrittsbalken, Bedienung währenddessen gesperrt); die Suche filtert 200 ms nach dem letzten Tastendruck.
+
+### Mess-Werkzeug `fmprobe` (`Probing/`, `src/FmEditor.Probe`)
+
+Kommandozeilenprogramm, das FM27 oder eine Datei **nur lesend** durchsucht (öffnet den Prozess ohne Schreibrechte):
+`text`, `zeiger`, `dump`, `spieler <Vorname> <Nachname>` (findet Objekte, die auf beide Namen zeigen = Spieler-Struct mit Feldabstand)
+und `pruefen` (wendet die Offset-Datei an und gibt die Datenqualität aus).
 
 ## Schreib-Pipeline (`MemoryEditSession`)
 
@@ -69,14 +85,19 @@ Neu erzeugen: `python3 tools/generate_mock_world.py`.
 
 FM26 ist auf die Unity-Engine umgestiegen; FM27 nutzt sie sehr wahrscheinlich ebenfalls. Vorgehen:
 
-1. In Cheat Engine (oder ReClass.NET) nach einem eindeutigen Wert suchen (z. B. Kontostand des eigenen Vereins), im Spiel ändern, eingrenzen.
-2. Struct um die Fundstelle herum analysieren (Strings, Pointer auf Nation/Verein, CA/PA) und in `structs` eintragen.
+1. FM27 starten, Spielstand laden. `fmprobe spieler <Vorname> <Nachname>` für einen bekannten Spieler: liefert die Adressen der
+   Namensfelder und einen gedeuteten Dump der Umgebung (Strings, Pointer auf Nation/Verein, Zahlen).
+2. Mit `fmprobe dump` bei mehreren Spielern vergleichen und bekannte Werte suchen (Geburtsdatum, Attribute aus dem Spiel,
+   CA/PA aus dem entpackten Spielstand). Felder in `structs` eintragen.
+   Alternativ in Cheat Engine (oder ReClass.NET) nach einem eindeutigen Wert suchen, im Spiel ändern, eingrenzen.
 3. Eine stabile Pointer-Kette (Pointer-Scan) oder besser eine AOB-Signatur auf den Code finden, der die Liste lädt → `roots`.
-4. `verified: true` und `gameVersion` setzen. Pro Patch eine eigene Datei, z. B. `offsets_fm27_27.1.0.json`.
+4. `fmprobe pruefen` muss „Daten plausibel“ melden. Erst dann `verified: true` und `gameVersion` setzen. Pro Patch eine eigene Datei, z. B. `offsets_fm27_27.1.0.json`.
 
 ## Roadmap
 
 - **Phase 1 (erledigt):** Projekt-Setup, `IMemoryProvider` (Live + Mock), Offset-Loader mit Validierung, Pointer-Ketten, AOB-Scanner, Spieler-Parser, Spielerliste mit Suche.
-- **Phase 2 (dieser Stand):** Schreib-Pipeline (`MemoryEditSession`) mit Nur-Lesen-Standard, Validierung, Rücklese-Prüfung und Undo-Journal. Spieler-Editor im UI (CA, PA, Fitness, Moral, Geburtsdatum, Attribute).
+- **Phase 2 (erledigt):** Schreib-Pipeline (`MemoryEditSession`) mit Nur-Lesen-Standard, Validierung, Rücklese-Prüfung und Undo-Journal. Spieler-Editor im UI (CA, PA, Fitness, Moral, Geburtsdatum, Attribute).
+- **Phase 2.5 (dieser Stand):** Stabile Basis für echte Daten: Laden im Hintergrund mit Seiten-Cache, fehlertolerantes Laden,
+  Datenqualitäts-Prüfung mit Warnung in der App, Mess-Werkzeug `fmprobe`. Danach: echte Offsets mit `fmprobe` messen.
 - **Phase 3:** Vereine (Finanzen, Infrastruktur), Staff, Schiedsrichter; Such- und Filter-Engine (z. B. „U21, PA > 160, Vertrag < 1 Jahr“); Vertragsdaten; Namen bearbeiten (Strings brauchen eigene Speicherstrategie).
 - **Phase 4:** Massenaktionen (Verletzungen heilen, Fitness 100 %, Moral maximieren), CA/PA-Warnungen, Auswahl der Offset-Datei nach erkannter Spielversion.
