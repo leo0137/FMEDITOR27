@@ -32,6 +32,7 @@ public sealed class PlayerParser
     {
         ArgumentNullException.ThrowIfNull(view);
         var club = Optional(view, "club", v => v.ReadReference("club"));
+        var contract = Optional(view, "contract", v => v.ReadReference("contract"));
 
         return new Player
         {
@@ -48,6 +49,10 @@ public sealed class PlayerParser
             PotentialAbility = (int)view.ReadInteger("potentialAbility"),
             Condition = Optional(view, "condition", v => (int?)v.ReadInteger("condition")),
             Morale = Optional(view, "morale", v => (int?)v.ReadInteger("morale")),
+            MatchSharpness = Optional(view, "matchSharpness", v => (int?)v.ReadInteger("matchSharpness")),
+            Jadedness = Optional(view, "jadedness", v => (int?)v.ReadInteger("jadedness")),
+            Wage = contract is not null && contract.HasField("wage") ? (int)contract.ReadInteger("wage") : null,
+            ContractEnd = contract is not null && contract.HasField("endDate") ? contract.ReadDate("endDate") : null,
             Attributes = _attributeFields.Select(f => ReadAttribute(view, f)).ToList(),
         };
     }

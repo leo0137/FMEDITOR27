@@ -2,6 +2,7 @@ using System.Runtime.Versioning;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FmEditor.Core.Editing;
+using FmEditor.Core.Graphics;
 using FmEditor.Core.Loading;
 using FmEditor.Core.Memory;
 using FmEditor.Core.Mock;
@@ -27,8 +28,42 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private bool _suppressWriteToggle;
     private CancellationTokenSource? _searchDelay;
     private DataQualityVerdict _quality = DataQualityVerdict.Empty;
+    private readonly List<PlayerDetailViewModel> _openDetails = [];
+    private GraphicsIndex? _graphics;
 
-    public MainWindowViewModel(string baseDirectory) => _baseDirectory = baseDirectory;
+    /// <summary>
+    /// Ein offenes Spielerfenster bekommt ein neues ViewModel (z. B. nach Wechsel auf Schreibrechte)
+    /// oder muss schließen (neue Quelle geladen: neu ist dann null).
+    /// </summary>
+    public event Action<PlayerDetailViewModel, PlayerDetailViewModel?>? DetailReplaced;
+
+    public MainWindowViewModel(string baseDirectory)
+    {
+        _baseDirectory = baseDirectory;
+        _ = LoadGraphicsAsync();
+    }
+
+    /// <summary>Grafik-Index (Spielerbilder, Vereinslogos) im Hintergrund bauen und offenen Fenstern nachreichen.</summary>
+    private async Task LoadGraphicsAsync()
+    {
+        try
+        {
+            _graphics = await Task.Run(() =>
+            {
+                var root = GraphicsIndex.FindGraphicsFolder(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+                return root is null ? null : GraphicsIndex.Build(root);
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            _graphics = null; // ohne Grafikpaket gibt es Platzhalter
+        }
+
+        foreach (var detail in AllDetails())
+        {
+            detail.SetGraphics(_graphics);
+        }
+    }
 
     /// <summary>Gefilterte Spieler. Wird bei jeder Suche als Ganzes ersetzt (eine Änderung statt tausender).</summary>
     [ObservableProperty]
@@ -124,30 +159,73 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         var parser = _parser;
         var rows = _allPlayers;
         IsBusy = true;
+        Progress = 0;
         StatusText = "Lese Spieler neu …";
+        var progress = new Progress<LoadProgress>(p => Progress = p.Total == 0 ? 100 : 100.0 * p.Done / p.Total);
         try
         {
-            var (fresh, failed) = await Task.Run(() => ReadAgain(game, parser, rows));
-            for (var i = 0; i < rows.Count; i++)
+            // Die ganze Spielerliste neu einlesen: Das Spiel legt laufend Spieler an (Regens) und entfernt andere.
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var (result, merge) = await Task.Run(() =>
             {
-                if (fresh[i] is { } player)
-                {
-                    rows[i].Update(player);
-                }
+                var loaded = PlayerLoader.LoadAll(game, parser, today, progress);
+                return (loaded, PlayerListMerge.Merge(rows, r => r.Player, loaded.Players));
+            });
+
+            foreach (var (row, player) in merge.Kept)
+            {
+                row.Update(player);
             }
 
-            Detail?.Reload();
-            StatusText = $"{rows.Count - failed} Spieler neu gelesen."
-                + (failed > 0 ? $" {failed} nicht lesbar (Spiel beendet oder Spielstand gewechselt? Dann neu verbinden)." : "");
+            CloseDetailsOf(merge.Removed);
+            _allPlayers = merge.Kept.Select(k => k.Row)
+                .Concat(merge.Added.Select(p => new PlayerRow(p, today)))
+                .OrderByDescending(r => r.CurrentAbility)
+                .ToList();
+            if (SelectedPlayer is { } selected && merge.Removed.Contains(selected))
+            {
+                SelectedPlayer = null;
+            }
+
+            ApplyFilter();
+            ReloadDetails();
+            SetQuality(result.Quality);
+            StatusText = $"{_allPlayers.Count} Spieler neu gelesen: {merge.Added.Count} neu, {merge.Removed.Count} entfernt."
+                + (result.Skipped > 0 ? $" {result.Skipped} Einträge übersprungen (nicht lesbar)." : "");
         }
         catch (Exception ex) when (IsReadFailure(ex))
         {
-            StatusText = "Neu lesen fehlgeschlagen: " + ex.Message;
+            StatusText = "Neu lesen fehlgeschlagen: " + ex.Message + " (Spiel beendet oder Spielstand gewechselt? Dann neu verbinden.)";
         }
         finally
         {
+            Progress = 100;
             IsBusy = false;
         }
+    }
+
+    /// <summary>Schließt die Spielerfenster von Spielern, die es im Spiel nicht mehr gibt.</summary>
+    private void CloseDetailsOf(IReadOnlyList<PlayerRow> removed)
+    {
+        if (removed.Count == 0)
+        {
+            return;
+        }
+
+        var gone = removed.ToHashSet();
+        foreach (var detail in _openDetails.Where(d => gone.Contains(d.Row)).ToList())
+        {
+            _openDetails.Remove(detail);
+            DetailReplaced?.Invoke(detail, null);
+        }
+    }
+
+    private void SetQuality(DataQualityReport quality)
+    {
+        _quality = quality.Verdict;
+        QualityWarning = quality.Verdict is DataQualityVerdict.Good or DataQualityVerdict.Empty
+            ? ""
+            : quality.Summary + (quality.Issues.Count > 0 ? $" Häufigster Befund: {quality.Issues[0].Check}." : "");
     }
 
     [RelayCommand(CanExecute = nameof(CanUndo))]
@@ -161,6 +239,21 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         RunUndo(() => _session!.UndoAll());
     }
+
+    /// <summary>Erzeugt das ViewModel für ein eigenes Spielerfenster (Doppelklick). null, wenn nicht lesbar.</summary>
+    public PlayerDetailViewModel? OpenDetail(PlayerRow row)
+    {
+        var detail = CreateDetail(row);
+        if (detail is not null)
+        {
+            _openDetails.Add(detail);
+        }
+
+        return detail;
+    }
+
+    /// <summary>Das Fenster wurde geschlossen.</summary>
+    public void CloseDetail(PlayerDetailViewModel detail) => _openDetails.Remove(detail);
 
     public void Dispose()
     {
@@ -183,19 +276,60 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             return;
         }
 
+        Detail = CreateDetail(value);
+    }
+
+    private PlayerDetailViewModel? CreateDetail(PlayerRow row)
+    {
+        if (_game is null || _parser is null || _session is null)
+        {
+            return null;
+        }
+
         try
         {
-            Detail = new PlayerDetailViewModel(value, _game, _parser, _session, message => StatusText = message);
+            PlayerDetailViewModel? created = null;
+            created = new PlayerDetailViewModel(row, _game, _parser, _session, message =>
+            {
+                StatusText = message;
+                SyncOtherViewsOf(row, created);
+            }, _graphics) { CanEdit = IsWriteMode };
+            return created;
         }
         catch (Exception ex) when (IsReadFailure(ex))
         {
-            Detail = null;
-            StatusText = $"{value.Name} konnte nicht gelesen werden: {ex.Message}";
+            StatusText = $"{row.Name} konnte nicht gelesen werden: {ex.Message}";
+            return null;
+        }
+    }
+
+    private IEnumerable<PlayerDetailViewModel> AllDetails() =>
+        Detail is null ? _openDetails : _openDetails.Prepend(Detail);
+
+    /// <summary>Nach einer Änderung in einem Fenster die anderen Ansichten desselben Spielers nachziehen.</summary>
+    private void SyncOtherViewsOf(PlayerRow row, PlayerDetailViewModel? source)
+    {
+        foreach (var detail in AllDetails().Where(d => d.Row == row && d != source).ToList())
+        {
+            detail.Reload();
+        }
+    }
+
+    private void ReloadDetails()
+    {
+        foreach (var detail in AllDetails())
+        {
+            detail.Reload();
         }
     }
 
     partial void OnIsWriteModeChanged(bool value)
     {
+        foreach (var detail in AllDetails())
+        {
+            detail.CanEdit = value;
+        }
+
         if (_suppressWriteToggle || _session is null)
         {
             return;
@@ -244,6 +378,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _memory?.Dispose();
         UseSource(provider, config);
         OnSelectedPlayerChanged(SelectedPlayer);
+        foreach (var old in _openDetails.ToList())
+        {
+            var fresh = CreateDetail(old.Row);
+            _openDetails.Remove(old);
+            if (fresh is not null)
+            {
+                _openDetails.Add(fresh);
+            }
+
+            DetailReplaced?.Invoke(old, fresh);
+        }
     }
 
     [SupportedOSPlatform("windows")]
@@ -284,6 +429,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             });
 
             _memory?.Dispose();
+            foreach (var old in _openDetails.ToList())
+            {
+                DetailReplaced?.Invoke(old, null);
+            }
+
+            _openDetails.Clear();
             UseSource(opened, config);
             OffsetInfo = $"{config.Game} · Offsets {config.GameVersion}{(config.Verified ? "" : " (unverifiziert)")}";
             SourceName = opened.DisplayName;
@@ -292,10 +443,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             SelectedPlayer = null;
             ApplyFilter();
 
-            _quality = result.Quality.Verdict;
-            QualityWarning = result.Quality.Verdict is DataQualityVerdict.Good or DataQualityVerdict.Empty
-                ? ""
-                : result.Quality.Summary + (result.Quality.Issues.Count > 0 ? $" Häufigster Befund: {result.Quality.Issues[0].Check}." : "");
+            SetQuality(result.Quality);
             StatusText = $"{result.Players.Count} Spieler in {result.Duration.TotalSeconds:0.0} s geladen."
                 + (result.Skipped > 0 ? $" {result.Skipped} Einträge übersprungen (nicht lesbar)." : "");
         }
@@ -327,28 +475,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         SetWriteModeSilently(false);
     }
 
-    /// <summary>Liest alle Zeilen über einen Seiten-Cache neu; unlesbare Einträge werden null.</summary>
-    private static (Player?[] Fresh, int Failed) ReadAgain(GameMemory game, PlayerParser parser, List<PlayerRow> rows)
-    {
-        using var cache = new PageCachedMemoryProvider(game.Memory);
-        var cached = new GameMemory(cache, game.Config);
-        var fresh = new Player?[rows.Count];
-        var failed = 0;
-        for (var i = 0; i < rows.Count; i++)
-        {
-            if (PlayerLoader.TryParse(parser, cached.View(PlayerParser.StructName, rows[i].Player.Address), out var player, out _))
-            {
-                fresh[i] = player;
-            }
-            else
-            {
-                failed++;
-            }
-        }
-
-        return (fresh, failed);
-    }
-
     private static bool IsReadFailure(Exception ex) =>
         ex is MemoryAccessException or GameMemoryException or InvalidOperationException or KeyNotFoundException;
 
@@ -358,7 +484,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             var results = undo();
             ReloadRowsTouchedBy(results);
-            Detail?.Reload();
+            ReloadDetails();
             var conflicts = results.Count(r => r.GameChangedValue);
             StatusText = $"{results.Count} Änderung(en) zurückgenommen."
                 + (conflicts > 0 ? $" Hinweis: {conflicts} Wert(e) hatte das Spiel inzwischen selbst verändert." : "");

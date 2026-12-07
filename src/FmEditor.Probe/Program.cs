@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.Versioning;
 using System.Text;
+using FmEditor.Core.Graphics;
 using FmEditor.Core.Loading;
 using FmEditor.Core.Memory;
 using FmEditor.Core.Offsets;
@@ -43,6 +44,7 @@ public static class Program
                 "dump" => Dump(memory, options),
                 "spieler" => LocatePlayer(memory, options),
                 "pruefen" => CheckOffsets(memory, options),
+                "grafik" => ShowGraphics(memory, options),
                 _ => Fail($"Unbekannter Befehl '{options.Command}'. 'fmprobe hilfe' zeigt alle Befehle."),
             };
         }
@@ -71,6 +73,8 @@ public static class Program
           spieler <Vorname> <Nachname>      Objekte finden, die auf beide Namen zeigen (Spieler-Struct + Feldabstand)
           pruefen [Name]                    Offset-Datei anwenden: Spieler laden und Datenqualität bewerten;
                                             mit Name: alle Werte der passenden Spieler ausgeben (Abgleich mit FMRTE)
+          grafik [Name] [Grafikordner]      Spielerbilder und Vereinslogos aus den FM-Grafikpaketen zuordnen
+                                            (Standard: Dokumente\Sports Interactive\Football Manager 27\graphics)
 
         Beispiele:
           fmprobe spieler Florian Wirtz
@@ -235,6 +239,8 @@ public static class Program
                 Console.WriteLine();
                 Console.WriteLine($"# {p.DisplayName}  ID {p.Id}  @ 0x{p.Address:X}");
                 Console.WriteLine($"  Nation {p.Nationality ?? "?"}  geb. {p.DateOfBirth?.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) ?? "?"}  CA {p.CurrentAbility}  PA {p.PotentialAbility}");
+                Console.WriteLine($"  Verein {p.ClubName ?? "–"}  Gehalt {p.Wage?.ToString(CultureInfo.InvariantCulture) ?? "–"}  Vertrag bis {p.ContractEnd?.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) ?? "–"}");
+                Console.WriteLine($"  Spielpraxis {p.MatchSharpness?.ToString(CultureInfo.InvariantCulture) ?? "–"}  Frische {p.Jadedness?.ToString(CultureInfo.InvariantCulture) ?? "–"}  Kondition {p.Condition?.ToString(CultureInfo.InvariantCulture) ?? "–"}  Moral {p.Morale?.ToString(CultureInfo.InvariantCulture) ?? "–"}");
                 foreach (var group in p.Attributes.GroupBy(a => a.Group))
                 {
                     Console.WriteLine($"  {group.Key}: " + string.Join(", ", group.Select(a => $"{a.Label} {a.DisplayValue} ({a.RawValue})")));
@@ -251,6 +257,39 @@ public static class Program
         }
 
         return result.Quality.Verdict == DataQualityVerdict.Good ? 0 : 2;
+    }
+
+    private static int ShowGraphics(IMemoryProvider memory, Options options)
+    {
+        var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        var root = options.Arguments.Count > 1 ? options.Arguments[1] : GraphicsIndex.FindGraphicsFolder(documents);
+        if (root is null)
+        {
+            return Fail($"Kein Grafikordner gefunden unter {documents}\\Sports Interactive\\Football Manager 27\\graphics.");
+        }
+
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var index = GraphicsIndex.Build(root);
+        Console.WriteLine($"# Grafik: {root}");
+        Console.WriteLine($"{index.PortraitCount} Spielerbilder und {index.LogoCount} Vereinslogos zugeordnet, {watch.Elapsed.TotalSeconds:0.0} s.");
+
+        var config = OffsetLoader.Load(options.OffsetsPath);
+        var result = PlayerLoader.LoadAll(new GameMemory(memory, config), new PlayerParser(config), DateOnly.FromDateTime(DateTime.Today));
+        var withPortrait = result.Players.Count(p => index.FindPortrait(p.Id) is not null);
+        var clubs = result.Players.Where(p => p.ClubId is not null).Select(p => p.ClubId!.Value).Distinct().ToList();
+        var withLogo = clubs.Count(id => index.FindClubLogo(id) is not null);
+        Console.WriteLine($"Spieler mit Bild: {withPortrait} von {result.Players.Count}. Vereine mit Logo: {withLogo} von {clubs.Count}.");
+
+        var name = options.Arguments.Count > 0 ? options.Arguments[0] : "";
+        foreach (var p in result.Players.Where(p => name.Length > 0 && p.DisplayName.Contains(name, StringComparison.CurrentCultureIgnoreCase)).Take(options.MaxHits))
+        {
+            Console.WriteLine();
+            Console.WriteLine($"# {p.DisplayName}  ID {p.Id}  Verein {p.ClubName ?? "–"} (ID {p.ClubId?.ToString(CultureInfo.InvariantCulture) ?? "–"})");
+            Console.WriteLine($"  Bild: {index.FindPortrait(p.Id) ?? "–"}");
+            Console.WriteLine($"  Logo: {(p.ClubId is { } club ? index.FindClubLogo(club) : null) ?? "–"}");
+        }
+
+        return 0;
     }
 
     private static string FileOffset(IMemoryProvider memory, ulong address) =>

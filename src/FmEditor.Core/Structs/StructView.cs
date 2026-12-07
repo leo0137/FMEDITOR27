@@ -88,7 +88,18 @@ public sealed class StructView
     public ulong ReadPointer(string field)
     {
         var definition = Require(field, t => t == FieldType.Pointer, "Pointer");
-        return _game.Memory.ReadPointer(FieldAddress(definition));
+        var target = _game.Memory.ReadPointer(FieldAddress(definition));
+        foreach (var step in definition.Path)
+        {
+            if (target == 0)
+            {
+                return 0;
+            }
+
+            target = _game.Memory.ReadPointer(unchecked(target + (ulong)step));
+        }
+
+        return target;
     }
 
     /// <summary>Folgt einem Pointer-Feld mit <c>struct</c>-Angabe. Nullpointer ergibt null.</summary>

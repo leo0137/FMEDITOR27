@@ -184,6 +184,11 @@ public static class OffsetLoader
             errors.Add($"{where}: indirection muss ≥ 1 sein und ist nur bei Strings erlaubt.");
         }
 
+        if (field.Path.Count > 0 && field.Type != FieldType.Pointer)
+        {
+            errors.Add($"{where}: path ist nur bei type 'pointer' erlaubt.");
+        }
+
         if (field.DayBase is not (0 or 1))
         {
             errors.Add($"{where}: dayBase muss 0 oder 1 sein.");

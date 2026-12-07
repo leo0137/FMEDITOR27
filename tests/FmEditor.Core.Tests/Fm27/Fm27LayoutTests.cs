@@ -78,6 +78,20 @@ public class Fm27LayoutTests
             var nation = Alloc(0x40);
             Put(nation + 0x18, Utf8("Deutschland"));
             Put(p + 0x68, nation);
+            if (ca > 0)
+            {
+                var club = Alloc(0xC8);
+                Put(club + 0xC0, Utf8(last == "Thielmann" ? "FC St. Pauli" : "Cerezo Osaka"));
+                Memory.Write(club + 0x0C, last == "Thielmann" ? 946 : 102213);
+                var team = Alloc(0x40);
+                Put(team + 0x30, club);
+                var contract = Alloc(0x50);
+                Put(contract + 0x10, team);
+                Memory.Write(contract + 0x20, last == "Thielmann" ? 18839 : 12285);
+                Memory.Write(contract + 0x48, (ushort)181);
+                Memory.Write(contract + 0x4A, (ushort)(last == "Thielmann" ? 2031 : 2030));
+                Put(p + 0xA8, contract);
+            }
             Memory.Write(p + 0x70 + 2, loyalty);
             Memory.Write(p + 0x88, day);
             Memory.Write(p + 0x8A, year);
@@ -90,6 +104,18 @@ public class Fm27LayoutTests
             Memory.Write(d + 0xE6, (byte)178);
             Memory.Write(d + 0x11C, ca);
             Memory.Write(d + 0x11E, pa);
+            byte[] positions = last == "Thielmann"
+                ? [1, 1, 1, 1, 15, 1, 10, 12, 15, 12, 15, 20, 14, 1, 16]
+                : [1, 1, 10, 20, 10, 12, 1, 8, 1, 1, 1, 1, 1, 8, 8];
+            for (var i = 0; i < positions.Length; i++)
+            {
+                Memory.Write(d + 0x08 + (ulong)i, positions[i]);
+            }
+
+            Memory.Write(d + 0x110, (short)10000);
+            Memory.Write(d + 0x112, (short)(last == "Thielmann" ? 32 : 334));
+            Memory.Write(d + 0x114, (short)(last == "Thielmann" ? 8100 : 8039));
+            Memory.Write(d + 0x124, (byte)(last == "Thielmann" ? 12 : 16));
             for (var i = 0; i < 8; i++)
             {
                 if (i != 2)
@@ -146,11 +172,29 @@ public class Fm27LayoutTests
         Assert.Equal(140, thielmann.PotentialAbility);
         Assert.Equal(7, thielmann.Attributes.Single(a => a.Key == "finishing").DisplayValue);
         Assert.Equal(20, thielmann.Attributes.Single(a => a.Key == "loyalty").DisplayValue);
+        Assert.Equal("FC St. Pauli", thielmann.ClubName);
+        Assert.Equal(946, thielmann.ClubId);
+        Assert.Equal(18839, thielmann.Wage);
+        Assert.Equal(new DateOnly(2031, 6, 30), thielmann.ContractEnd);
+        Assert.Equal(10000, thielmann.MatchSharpness);
+        Assert.Equal(32, thielmann.Jadedness);
+        Assert.Equal(8100, thielmann.Condition);
+        Assert.Equal(12, thielmann.Morale);
+        int Pos(Player p, string key) => p.Attributes.Single(a => a.Key == key).DisplayValue;
+        Assert.Equal(15, Pos(thielmann, "posDR"));
+        Assert.Equal(16, Pos(thielmann, "posWBR"));
+        Assert.Equal(20, Pos(thielmann, "posAMR"));
+        Assert.Equal(14, Pos(thielmann, "posST"));
 
         var huebers = result.Players.Single(p => p.LastName == "Hübers");
         Assert.Equal(new DateOnly(1996, 7, 20), huebers.DateOfBirth);
         Assert.Equal(118, huebers.CurrentAbility);
         Assert.Equal(136, huebers.PotentialAbility);
+        Assert.Equal("Cerezo Osaka", huebers.ClubName);
+        Assert.Equal(334, huebers.Jadedness);
+        Assert.Equal(8039, huebers.Condition);
+        Assert.Equal(16, huebers.Morale);
+        Assert.Equal(20, huebers.Attributes.Single(a => a.Key == "posDC").DisplayValue);
         Assert.Equal(DataQualityVerdict.Good, result.Quality.Verdict);
     }
 
