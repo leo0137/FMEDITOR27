@@ -47,10 +47,14 @@ Alles live gemessen, nur lesend, gegen FMRTE geprüft. Vollständig in `offsets/
 
 ## Offene Punkte
 
-1. **Regens fehlen** in der Spielerliste (vom Spiel neu erzeugte Jugendspieler). Vermutung: eigene Klasse mit
-   dritter vtable oder anderem `D`-Abstand, die der Loader als „kein Spieler“ überspringt. Vorgehen: im Personen-Vektor
-   alle vtables zählen, Objekte mit plausiblen CA/PA bei `D+0x11C/0x11E` suchen, einen bekannten Regen per Name prüfen,
-   dann als dritte Variante in `offsets_fm27.json` eintragen.
+1. **Regens fehlen** – Ursache gefunden, Fix im Branch, Live-Test in der App steht aus.
+   Speicher-Befund (nur lesend, 2026-12-07): Regens sind normale Spieler der zwei bekannten Klassen (IDs ab 2.000.000.000,
+   z. B. Abdallah Abbas, Bugra Reiser beim 1. FC Köln) und werden beim Verbinden geladen. Heap-Scan: 127.176
+   Spielerdaten-Objekte, alle in den zwei bekannten Klassen; die 1.550 außerhalb des Personen-Vektors sind Altobjekte
+   (ID `0xFFFFFFFF` oder Kopie eines Vektor-Spielers, kein Verein). `P+0x40` (voller Name) ist bei den meisten Spielern leer,
+   die Anzeige nutzt dann Vor- und Nachname. Ursache war „Neu lesen“: Es las nur die beim Verbinden bekannten Adressen neu,
+   später erzeugte Regens kamen nie in die Liste. Jetzt liest „Neu lesen“ den Vektor komplett neu und gleicht über
+   Adresse + ID ab (`PlayerListMerge`): neue Spieler kommen dazu, weggefallene fliegen raus, offene Fenster bleiben.
 2. **Logos und Spielerbilder** im Spielerfenster. Quelle: Grafikpakete im FM-Ordner
    `Dokumente\Sports Interactive\Football Manager 2027\graphics` (faces/logos, `config.xml` mit
    `graphics/pictures/person/<ID>/portrait` bzw. `.../club/<ID>/logo`). Spieler-ID = `P+0x0C`. Vereins-ID im Club-Objekt
