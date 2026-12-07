@@ -116,3 +116,16 @@ public class MockMemoryProviderModuleTests
         Assert.False(mem.TryRead(0x7FF800000000, new byte[1]));
     }
 }
+
+public class MockMemoryProviderWriteAccessTests
+{
+    [Fact]
+    public void Provider_created_without_write_access_refuses_writes()
+    {
+        using var mem = new MockMemoryProvider("Mock", canWrite: false);
+        mem.MapRegion(0x1000, new byte[8]);
+
+        Assert.False(mem.CanWrite);
+        Assert.False(mem.TryWrite(0x1000, [1]));
+    }
+}

@@ -4,11 +4,10 @@ Echtzeit-Editor für **Football Manager 27**: liest Spieler, Vereine und Natione
 des laufenden Spiels, macht sie durchsuchbar und soll sie (ab Phase 2) sicher bearbeiten können.
 Inspiriert von Echtzeit-Editoren wie FMRTE – ein unabhängiges Projekt ohne Verbindung zu Sports Interactive oder FMRTE.
 
-> **Status: Phase 1.** Lesen funktioniert gegen eine simulierte Spielwelt (Mock).
+> **Status: Phase 2.** Lesen und Bearbeiten funktionieren gegen eine simulierte Spielwelt (Mock).
 > Die Offsets in `offsets/offsets_fm27.json` sind **Platzhalter** und noch nicht gegen ein echtes FM27 gemessen.
-> Schreiben in den Speicher ist noch nicht freigeschaltet; die App öffnet FM ausschließlich lesend.
 
-![Hauptfenster mit Mock-Daten](docs/screenshot-phase1.png)
+![Spieler-Editor im Schreibmodus (Mock-Daten)](docs/screenshot.png)
 
 ## Schnellstart
 
@@ -25,6 +24,15 @@ Voraussetzung: [.NET 10 SDK](https://dotnet.microsoft.com/download) (Windows, Li
 ./build.sh run       # App mit Mock-Daten starten
 ```
 
+## Bearbeiten (Schreibmodus)
+
+- Die App startet immer im **Nur-Lesen-Modus**. Live wird FM dabei ohne Schreibrechte geöffnet.
+- Der Schalter **„Schreiben aktivieren“** schaltet den Schreibmodus ein. Bei einer Live-Verbindung wird FM dafür mit Schreibrechten neu geöffnet.
+- Bearbeitbar sind CA, PA, Fitness, Moral, Geburtsdatum und alle Attribute (1–20). Jeder Wert wird vor dem Schreiben gegen
+  Datentyp und `min`/`max` der Offset-Datei geprüft und nach dem Schreiben zur Kontrolle zurückgelesen.
+- Vor jeder Änderung werden die Originalbytes gesichert: **„Rückgängig“** nimmt die letzte Änderung zurück, **„Alles zurücksetzen“** alle.
+  Hat das Spiel einen Wert inzwischen selbst verändert (z. B. Fitness nach einem Spiel), weist die Statuszeile darauf hin.
+
 Beim Start lädt die App automatisch die Mock-Welt (`testdata/mock_world.json`: 264 fiktive Spieler, 12 Vereine).
 **„Mit FM27 verbinden“** (nur unter Windows) sucht den laufenden FM-Prozess (Steam, Epic, Game Pass) und liest ihn mit den
 Offsets aus `offsets/offsets_fm27.json`.
@@ -35,6 +43,7 @@ Offsets aus `offsets/offsets_fm27.json`.
 FmEditor.slnx
 ├─ src/
 │  ├─ FmEditor.Core/              plattformunabhängiger Kern
+│  │  ├─ Editing/                 MemoryEditSession (Schreiben, Validierung, Undo), Plausibilitätsregeln
 │  │  ├─ Memory/                  IMemoryProvider, Lese-Helfer, Pointer-Ketten, AOB-Scanner
 │  │  ├─ Offsets/                 Offset-Datei: Modell, Loader, Validierung
 │  │  ├─ Structs/                 GameMemory (Roots, Listen), StructView (typisierte Felder), FieldCodec

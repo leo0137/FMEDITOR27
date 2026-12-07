@@ -3,7 +3,7 @@ using FmEditor.Core.Memory;
 namespace FmEditor.Core.Mock;
 
 /// <summary>Simulierter Adressraum aus Byte-Arrays – für Tests und Entwicklung ohne laufendes FM.</summary>
-public sealed class MockMemoryProvider(string displayName = "Mock") : IMemoryProvider
+public sealed class MockMemoryProvider(string displayName = "Mock", bool canWrite = true) : IMemoryProvider
 {
     private sealed record Region(ulong BaseAddress, byte[] Data, bool Writable)
     {
@@ -14,7 +14,7 @@ public sealed class MockMemoryProvider(string displayName = "Mock") : IMemoryPro
     private readonly Dictionary<string, MemoryModule> _modules = new(StringComparer.OrdinalIgnoreCase);
 
     public string DisplayName { get; } = displayName;
-    public bool CanWrite => true;
+    public bool CanWrite { get; } = canWrite;
 
     /// <summary>Blendet <paramref name="data"/> ab <paramref name="baseAddress"/> in den Adressraum ein (ohne Kopie).</summary>
     public void MapRegion(ulong baseAddress, byte[] data, bool writable = true)
@@ -65,7 +65,7 @@ public sealed class MockMemoryProvider(string displayName = "Mock") : IMemoryPro
     public bool TryWrite(ulong address, ReadOnlySpan<byte> data)
     {
         var region = FindRegion(address, data.Length);
-        if (region is null || !region.Writable)
+        if (!CanWrite || region is null || !region.Writable)
         {
             return false;
         }

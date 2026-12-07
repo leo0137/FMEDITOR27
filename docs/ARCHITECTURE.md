@@ -27,6 +27,22 @@ OffsetConfig    MemoryReader / PointerChain / PatternScanner
               └─ MockMemoryProvider          (Byte-Arrays; befüllt vom MockWorldBuilder)
 ```
 
+## Schreib-Pipeline (`MemoryEditSession`)
+
+Jeder Schreibzugriff läuft über die Session; es gibt keinen anderen Weg in den Speicher.
+
+1. **Nur-Lesen ist der Standard.** `EnableWrites()` schlägt fehl, wenn der Provider keine Schreibrechte hat.
+2. **Validierung:** Der Feldtyp muss passen, und der Wert muss im Bereich des Datentyps **und** in `min`/`max` der Offset-Datei liegen.
+   Attribute werden auf der Skala 1–20 gesetzt (Rohwert = Anzeige × `displayDivisor`).
+3. **Sichern:** Die aktuellen Bytes werden gelesen. Ist der Wert unverändert, wird nichts geschrieben.
+4. **Schreiben und Rücklesen:** Weicht der zurückgelesene Wert ab, gibt es einen Fehler.
+5. **Journal:** Ein Eintrag enthält Adresse, Feld, Original- und neue Bytes. Folgen mehrere Änderungen desselben Felds direkt aufeinander,
+   werden sie zusammengefasst, solange das Spiel den Wert dazwischen nicht selbst verändert hat. Landet der Wert wieder beim Original,
+   verschwindet der Eintrag.
+6. **Undo** schreibt die Originalbytes zurück und meldet, falls das Spiel den Wert inzwischen verändert hatte (`GameChangedValue`).
+
+`PlayerEditRules` liefert fachliche Warnungen ohne zu blockieren (z. B. CA > PA).
+
 ## Offset-Datei (`schemaVersion: 1`)
 
 Zahlen dürfen als JSON-Zahl oder als String (`"0x1A"`, `"-0x8"`) angegeben werden.
@@ -60,7 +76,7 @@ FM26 ist auf die Unity-Engine umgestiegen; FM27 nutzt sie sehr wahrscheinlich eb
 
 ## Roadmap
 
-- **Phase 1 (dieser Stand):** Projekt-Setup, `IMemoryProvider` (Live + Mock), Offset-Loader mit Validierung, Pointer-Ketten, AOB-Scanner, Spieler-Parser, Spielerliste mit Suche.
-- **Phase 2:** Schreib-Pipeline: `MemoryEditSession` mit Read-Only-Schalter, Validierung gegen `min`/`max` und Datentyp, Undo-Journal (Original-Bytes vor jedem Schreiben sichern, Rückgängig/Alles zurücksetzen). Spieler-Editor im UI.
-- **Phase 3:** Vereine (Finanzen, Infrastruktur), Staff, Schiedsrichter; Such- und Filter-Engine (z. B. „U21, PA > 160, Vertrag < 1 Jahr“).
+- **Phase 1 (erledigt):** Projekt-Setup, `IMemoryProvider` (Live + Mock), Offset-Loader mit Validierung, Pointer-Ketten, AOB-Scanner, Spieler-Parser, Spielerliste mit Suche.
+- **Phase 2 (dieser Stand):** Schreib-Pipeline (`MemoryEditSession`) mit Nur-Lesen-Standard, Validierung, Rücklese-Prüfung und Undo-Journal. Spieler-Editor im UI (CA, PA, Fitness, Moral, Geburtsdatum, Attribute).
+- **Phase 3:** Vereine (Finanzen, Infrastruktur), Staff, Schiedsrichter; Such- und Filter-Engine (z. B. „U21, PA > 160, Vertrag < 1 Jahr“); Vertragsdaten; Namen bearbeiten (Strings brauchen eigene Speicherstrategie).
 - **Phase 4:** Massenaktionen (Verletzungen heilen, Fitness 100 %, Moral maximieren), CA/PA-Warnungen, Auswahl der Offset-Datei nach erkannter Spielversion.

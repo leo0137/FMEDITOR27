@@ -1,40 +1,70 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:FmEditor.App.ViewModels"
-        xmlns:core="using:FmEditor.Core.Players"
         x:Class="FmEditor.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="FMEDITOR27"
-        Width="1280" Height="780" MinWidth="900" MinHeight="500">
+        Width="1320" Height="820" MinWidth="980" MinHeight="560">
+
+  <Window.Styles>
+    <Style Selector="NumericUpDown.attr">
+      <Setter Property="Width" Value="130" />
+      <Setter Property="FormatString" Value="0" />
+      <Setter Property="Increment" Value="1" />
+      <Setter Property="ClipValueToMinMax" Value="True" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+  </Window.Styles>
 
   <DockPanel>
-    <!-- Kopfzeile: Quelle wählen -->
+    <!-- Kopfzeile: Quelle und Suche -->
     <Border DockPanel.Dock="Top" Background="#1E2228" Padding="12,8">
-      <Grid ColumnDefinitions="Auto,*,Auto">
+      <Grid ColumnDefinitions="Auto,*">
         <StackPanel Orientation="Horizontal" Spacing="8">
-          <TextBlock Text="FMEDITOR27" FontWeight="Bold" FontSize="18" VerticalAlignment="Center" Margin="0,0,16,0" />
+          <TextBlock Text="FMEDITOR27" FontWeight="Bold" FontSize="18" VerticalAlignment="Center" Margin="0,0,12,0" />
           <Button Content="Mock-Daten laden" Command="{Binding LoadMockCommand}" />
           <Button Content="Mit FM27 verbinden" Command="{Binding AttachLiveCommand}"
                   ToolTip.Tip="Nur unter Windows: sucht den laufenden FM-Prozess und verbindet sich lesend." />
+          <Button Content="Neu lesen" Command="{Binding RefreshCommand}"
+                  ToolTip.Tip="Alle Spieler erneut aus dem Speicher lesen." />
         </StackPanel>
-        <TextBox Grid.Column="1" Margin="16,0" PlaceholderText="Suche nach Name, Verein oder Nation …"
+        <TextBox Grid.Column="1" Margin="12,0,0,0" PlaceholderText="Suche nach Name, Verein oder Nation …"
                  Text="{Binding SearchText}" />
-        <Border Grid.Column="2" Background="#2E7D32" CornerRadius="4" Padding="10,4" VerticalAlignment="Center">
-          <TextBlock Text="NUR LESEN" FontWeight="Bold" Foreground="White" />
-        </Border>
       </Grid>
+    </Border>
+
+    <!-- Editier-Leiste: Modus und Undo -->
+    <Border DockPanel.Dock="Top" Background="#191C21" Padding="12,6" BorderBrush="#2A2F37" BorderThickness="0,1,0,1">
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <Border Background="#2E7D32" CornerRadius="4" Padding="10,4" VerticalAlignment="Center"
+                IsVisible="{Binding !IsWriteMode}">
+          <TextBlock Text="{Binding ModeText}" FontWeight="Bold" Foreground="White" />
+        </Border>
+        <Border Background="#C62828" CornerRadius="4" Padding="10,4" VerticalAlignment="Center"
+                IsVisible="{Binding IsWriteMode}">
+          <TextBlock Text="{Binding ModeText}" FontWeight="Bold" Foreground="White" />
+        </Border>
+        <ToggleSwitch IsChecked="{Binding IsWriteMode}" OnContent="Schreiben aktiv" OffContent="Schreiben aktivieren"
+                      VerticalAlignment="Center"
+                      ToolTip.Tip="Schreibmodus: Änderungen werden sofort in den Spielspeicher geschrieben." />
+        <Border Width="1" Background="#2A2F37" Margin="6,2" />
+        <Button Content="Rückgängig" Command="{Binding UndoCommand}" />
+        <Button Content="Alles zurücksetzen" Command="{Binding UndoAllCommand}" />
+        <TextBlock VerticalAlignment="Center" Opacity="0.75"
+                   Text="{Binding ChangeCount, StringFormat='{}{0} Änderung(en) in dieser Sitzung'}" />
+      </StackPanel>
     </Border>
 
     <!-- Statusleiste -->
     <Border DockPanel.Dock="Bottom" Background="#1E2228" Padding="12,4">
       <Grid ColumnDefinitions="*,Auto,Auto">
-        <TextBlock Text="{Binding StatusText}" />
+        <TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
         <TextBlock Grid.Column="1" Text="{Binding OffsetInfo}" Margin="16,0" Opacity="0.7" />
         <TextBlock Grid.Column="2" Text="{Binding SourceName}" Opacity="0.7" />
       </Grid>
     </Border>
 
-    <Grid ColumnDefinitions="*,6,380">
+    <Grid ColumnDefinitions="*,6,440">
       <DataGrid ItemsSource="{Binding Players}" SelectedItem="{Binding SelectedPlayer}"
                 IsReadOnly="True" CanUserSortColumns="True" GridLinesVisibility="Horizontal"
                 HeadersVisibility="Column">
@@ -51,29 +81,53 @@
 
       <GridSplitter Grid.Column="1" />
 
-      <!-- Detailbereich -->
+      <!-- Spieler-Editor -->
       <ScrollViewer Grid.Column="2" Background="#16191E">
-        <StackPanel Margin="16" Spacing="12" DataContext="{Binding SelectedPlayer}" x:DataType="vm:PlayerRow">
-          <TextBlock Text="{Binding Name}" FontSize="20" FontWeight="Bold" TextWrapping="Wrap" />
+        <StackPanel Margin="16" Spacing="10" DataContext="{Binding Detail}" x:DataType="vm:PlayerDetailViewModel"
+                    IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Detail, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock Text="{Binding Row.Name}" FontSize="20" FontWeight="Bold" TextWrapping="Wrap" />
           <TextBlock Opacity="0.75">
-            <Run Text="{Binding Club}" /><Run Text=" · " /><Run Text="{Binding Nation}" /><Run Text=" · " /><Run Text="{Binding Age}" /><Run Text=" Jahre" />
+            <Run Text="{Binding Row.Club}" /><Run Text=" · " /><Run Text="{Binding Row.Nation}" /><Run Text=" · " /><Run Text="{Binding Row.Age}" /><Run Text=" Jahre" />
           </TextBlock>
-          <StackPanel Orientation="Horizontal" Spacing="16">
-            <TextBlock><Run Text="CA " Foreground="#9AA4B2" /><Run Text="{Binding CurrentAbility}" FontWeight="Bold" /></TextBlock>
-            <TextBlock><Run Text="PA " Foreground="#9AA4B2" /><Run Text="{Binding PotentialAbility}" FontWeight="Bold" /></TextBlock>
-          </StackPanel>
-          <ItemsControl ItemsSource="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectedAttributes}">
+
+          <TextBlock Text="{Binding Warnings}" Foreground="#FFB74D" TextWrapping="Wrap"
+                     IsVisible="{Binding Warnings, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+          <TextBlock Text="Allgemein" FontWeight="SemiBold" Foreground="#7FB3FF" Margin="0,6,0,0" />
+          <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasBirthDate}">
+            <TextBlock Text="Geburtsdatum" VerticalAlignment="Center" />
+            <CalendarDatePicker Grid.Column="1" SelectedDate="{Binding BirthDate}" Width="150"
+                                SelectedDateFormat="Custom" CustomDateFormatString="dd.MM.yyyy"
+                                IsEnabled="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsWriteMode}" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding CoreValues}">
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:AttributeGroup">
-                <StackPanel Margin="0,8,0,0">
+              <DataTemplate x:DataType="vm:EditableValue">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                  <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                  <NumericUpDown Grid.Column="1" Classes="attr"
+                                 Value="{Binding Value}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
+                                 IsEnabled="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsWriteMode}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <ItemsControl ItemsSource="{Binding Groups}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:EditableGroup">
+                <StackPanel Margin="0,10,0,0">
                   <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="#7FB3FF" Margin="0,0,0,4" />
-                  <ItemsControl ItemsSource="{Binding Attributes}">
+                  <ItemsControl ItemsSource="{Binding Values}">
                     <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="core:PlayerAttribute">
-                        <Grid ColumnDefinitions="*,40,50">
-                          <TextBlock Text="{Binding Label}" />
-                          <TextBlock Grid.Column="1" Text="{Binding DisplayValue}" FontWeight="Bold" HorizontalAlignment="Right" />
-                          <TextBlock Grid.Column="2" Text="{Binding RawValue, StringFormat='({0})'}" Opacity="0.5" HorizontalAlignment="Right" />
+                      <DataTemplate x:DataType="vm:EditableValue">
+                        <Grid ColumnDefinitions="*,50,Auto" Margin="0,1">
+                          <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Text="{Binding Hint}" Opacity="0.5" VerticalAlignment="Center"
+                                     HorizontalAlignment="Right" Margin="0,0,8,0" />
+                          <NumericUpDown Grid.Column="2" Classes="attr"
+                                         Value="{Binding Value}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
+                                         IsEnabled="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsWriteMode}" />
                         </Grid>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
