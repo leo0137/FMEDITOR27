@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plattformunabhängiger Kern: Memory-Abstraktion, Offsets, Struct-Parser, Mock. -->
+  <PropertyGroup>
+    <RootNamespace>FmEditor.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FmEditor.Core.Tests" />
+  </ItemGroup>
+</Project>

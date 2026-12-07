@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FmEditor.App/FmEditor.App.csproj" />
+    <Project Path="src/FmEditor.Core/FmEditor.Core.csproj" />
+    <Project Path="src/FmEditor.Memory.Windows/FmEditor.Memory.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FmEditor.Core.Tests/FmEditor.Core.Tests.csproj" />
+  </Folder>
+</Solution>

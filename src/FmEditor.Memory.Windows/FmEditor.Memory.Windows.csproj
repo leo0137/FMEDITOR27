@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Echter RAM-Zugriff über die Win32-API. Baut überall, läuft nur unter Windows. -->
+  <PropertyGroup>
+    <RootNamespace>FmEditor.Memory.Windows</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FmEditor.Core\FmEditor.Core.csproj" />
+  </ItemGroup>
+</Project>
