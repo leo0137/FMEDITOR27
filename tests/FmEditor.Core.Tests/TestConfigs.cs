@@ -5,7 +5,7 @@ namespace FmEditor.Core.Tests;
 internal static class TestConfigs
 {
     public static OffsetConfig Shipped { get; } =
-        OffsetLoader.Load(Path.Combine(AppContext.BaseDirectory, "offsets", "offsets_fm27.json"));
+        OffsetLoader.Load(Path.Combine(AppContext.BaseDirectory, "offsets", "offsets_mock.json"));
 
     /// <summary>Kleines Layout für gezielte Tests von Wurzeln, Listen und Feldern.</summary>
     public static OffsetConfig Small(string rootJson = """{ "module": "fm.exe", "baseOffset": "0x100", "offsets": ["0x0"] }""",

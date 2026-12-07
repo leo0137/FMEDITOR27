@@ -15,6 +15,8 @@ public enum StringEncoding
     Utf16Pointer,
     /// <summary>Feld enthält den nullterminierten UTF-8-Text direkt (fester Puffer).</summary>
     Utf8Inline,
+    /// <summary>Feld ist Pointer auf ein int32-Längenfeld (Bytes), direkt gefolgt vom UTF-8-Text (FM27, game_plugin.dll).</summary>
+    Utf8LengthPrefixed,
 }
 
 /// <summary>Typisierte Lese-/Schreibhelfer über <see cref="IMemoryProvider"/> (Little Endian, x64).</summary>
@@ -87,8 +89,20 @@ public static class MemoryReader
             StringEncoding.Il2CppString => ReadIl2CppString(memory, target, maxLength),
             StringEncoding.Utf8Pointer => ReadNullTerminated(memory, target, maxLength, Encoding.UTF8, charSize: 1),
             StringEncoding.Utf16Pointer => ReadNullTerminated(memory, target, maxLength * 2, Encoding.Unicode, charSize: 2),
+            StringEncoding.Utf8LengthPrefixed => ReadLengthPrefixedUtf8(memory, target, maxLength),
             _ => throw new ArgumentOutOfRangeException(nameof(encoding), encoding, null),
         };
+    }
+
+    private static string ReadLengthPrefixedUtf8(IMemoryProvider memory, ulong lengthAddress, int maxLength)
+    {
+        var length = memory.Read<int>(lengthAddress);
+        if (length < 0 || length > maxLength)
+        {
+            throw new MemoryAccessException(lengthAddress, length, "String-Länge plausibel lesen");
+        }
+
+        return length == 0 ? string.Empty : Encoding.UTF8.GetString(memory.ReadBytes(lengthAddress + 4, length));
     }
 
     private static string ReadIl2CppString(IMemoryProvider memory, ulong objectAddress, int maxLength)

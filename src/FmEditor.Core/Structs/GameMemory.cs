@@ -43,7 +43,7 @@ public sealed class GameMemory(IMemoryProvider memory, OffsetConfig config)
         try
         {
             var list = ResolveRoot(collection.Root);
-            var count = Memory.Read<int>(Offset(list, collection.CountOffset));
+            var count = CountOf(collection, list);
             if (count < 0 || count > collection.MaxCount)
             {
                 throw new GameMemoryException(
@@ -58,16 +58,12 @@ public sealed class GameMemory(IMemoryProvider memory, OffsetConfig config)
             var views = new List<StructView>(count);
             for (var i = 0; i < count; i++)
             {
-                if (collection.Elements == ElementStorage.Inline)
+                var element = collection.Elements == ElementStorage.Inline
+                    ? first + (ulong)i * (ulong)layout.Size
+                    : Memory.ReadPointer(first + (ulong)i * sizeof(ulong));
+                if (element != 0 && TryView(layout, element) is { } view)
                 {
-                    views.Add(new StructView(this, layout, first + (ulong)i * (ulong)layout.Size));
-                    continue;
-                }
-
-                var element = Memory.ReadPointer(first + (ulong)i * sizeof(ulong));
-                if (element != 0)
-                {
-                    views.Add(new StructView(this, layout, element));
+                    views.Add(view);
                 }
             }
 
@@ -79,10 +75,54 @@ public sealed class GameMemory(IMemoryProvider memory, OffsetConfig config)
         }
     }
 
+    /// <summary>Sicht auf ein Objekt. Hat das Struct Varianten, muss eine davon passen, sonst <see cref="GameMemoryException"/>.</summary>
     public StructView View(string structName, ulong address) =>
+        TryView(structName, address)
+        ?? throw new GameMemoryException($"Objekt 0x{address:X} ist kein '{structName}' (keine passende Variante).");
+
+    /// <summary>Wie <see cref="View"/>, liefert aber null, wenn keine Variante passt (z. B. Person ohne Spielerdaten).</summary>
+    public StructView? TryView(string structName, ulong address) =>
         Config.Structs.TryGetValue(structName, out var layout)
-            ? new StructView(this, layout, address)
+            ? TryView(layout, address)
             : throw new KeyNotFoundException($"Struct '{structName}' ist in der Offset-Datei nicht definiert.");
+
+    private StructView? TryView(StructLayout layout, ulong address)
+    {
+        if (layout.Variants.Count == 0)
+        {
+            return new StructView(this, layout, address);
+        }
+
+        Span<byte> buffer = stackalloc byte[sizeof(ulong)];
+        foreach (var variant in layout.Variants)
+        {
+            if (!Memory.TryRead(Offset(address, variant.VtableFieldOffset), buffer))
+            {
+                return null;
+            }
+
+            var module = Memory.FindModule(variant.Module);
+            if (module is not null && BitConverter.ToUInt64(buffer) == Offset(module.BaseAddress, variant.VtableOffset))
+            {
+                return new StructView(this, layout, address, variant);
+            }
+        }
+
+        return null;
+    }
+
+    private int CountOf(CollectionDefinition collection, ulong list)
+    {
+        if (collection.EndPointerOffset is not { } endOffset)
+        {
+            return Memory.Read<int>(Offset(list, collection.CountOffset));
+        }
+
+        var begin = Memory.ReadPointer(Offset(list, collection.ItemsPointerOffset ?? 0));
+        var end = Memory.ReadPointer(Offset(list, endOffset));
+        var stride = collection.Elements == ElementStorage.Inline ? (ulong)Config.Structs[collection.Struct].Size : sizeof(ulong);
+        return end < begin || (end - begin) % stride != 0 ? -1 : (int)Math.Min((end - begin) / stride, int.MaxValue);
+    }
 
     private ulong ModuleAddress(RootDefinition root)
     {

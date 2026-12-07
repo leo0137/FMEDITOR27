@@ -83,7 +83,7 @@ public sealed class MemoryEditSession(GameMemory game)
             throw new EditValidationException($"{view.Layout.Name}.{field} ist kein Datumsfeld ({definition.Type}).");
         }
 
-        return Write(view, definition, FieldCodec.EncodeDate(date));
+        return Write(view, definition, FieldCodec.EncodeDate(date, definition.DayBase));
     }
 
     /// <summary>Nimmt die letzte Änderung zurück. Liefert null, wenn es nichts zurückzunehmen gibt.</summary>
@@ -119,7 +119,7 @@ public sealed class MemoryEditSession(GameMemory game)
     private MemoryEdit? Write(StructView view, FieldDefinition definition, byte[] newBytes)
     {
         EnsureWritable();
-        var address = view.Address + (ulong)definition.Offset;
+        var address = view.FieldAddress(definition);
         var fieldPath = $"{view.Layout.Name}.{definition.Name}";
         var current = Game.Memory.ReadBytes(address, newBytes.Length);
         if (current.AsSpan().SequenceEqual(newBytes))

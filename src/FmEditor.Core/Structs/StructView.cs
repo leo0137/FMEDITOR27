@@ -7,16 +7,24 @@ namespace FmEditor.Core.Structs;
 public sealed class StructView
 {
     private readonly GameMemory _game;
+    private readonly IReadOnlyDictionary<string, ulong> _bases;
 
-    internal StructView(GameMemory game, StructLayout layout, ulong address)
+    internal StructView(GameMemory game, StructLayout layout, ulong address, StructVariant? variant = null)
     {
         _game = game;
         Layout = layout;
         Address = address;
+        Variant = variant;
+        _bases = variant is null
+            ? new Dictionary<string, ulong>()
+            : variant.Bases.Keys.ToDictionary(k => k, k => unchecked(address + (ulong)variant.BaseOffset(k)), StringComparer.Ordinal);
     }
 
     public ulong Address { get; }
     public StructLayout Layout { get; }
+
+    /// <summary>Erkannte Objektvariante (null, wenn das Struct keine Varianten hat).</summary>
+    public StructVariant? Variant { get; }
 
     public bool HasField(string field) => Layout.Fields.ContainsKey(field);
 
@@ -25,7 +33,19 @@ public sealed class StructView
             ? definition
             : throw new KeyNotFoundException($"Feld '{Layout.Name}.{field}' ist in der Offset-Datei nicht definiert.");
 
-    public ulong FieldAddress(string field) => Address + (ulong)Field(field).Offset;
+    public ulong FieldAddress(string field) => FieldAddress(Field(field));
+
+    /// <summary>Adresse eines Felds unter Berücksichtigung seiner Basis (siehe <see cref="FieldDefinition.Base"/>).</summary>
+    public ulong FieldAddress(FieldDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        var origin = definition.Base is null
+            ? Address
+            : _bases.TryGetValue(definition.Base, out var baseAddress)
+                ? baseAddress
+                : throw new InvalidOperationException($"Feld '{Layout.Name}.{definition.Name}': Basis '{definition.Base}' ist für dieses Objekt nicht bekannt.");
+        return unchecked(origin + (ulong)definition.Offset);
+    }
 
     public long ReadInteger(string field)
     {
@@ -43,8 +63,18 @@ public sealed class StructView
     {
         var definition = Require(field, t => t == FieldType.String, "String");
         var defaults = _game.Config.Strings;
+        var address = FieldAddress(definition);
+        for (var i = 1; i < definition.Indirection; i++)
+        {
+            address = _game.Memory.ReadPointer(address);
+            if (address == 0)
+            {
+                return null;
+            }
+        }
+
         return _game.Memory.ReadString(
-            Address + (ulong)definition.Offset,
+            address,
             definition.Encoding ?? defaults.Encoding,
             definition.MaxLength ?? defaults.MaxLength);
     }
@@ -52,13 +82,13 @@ public sealed class StructView
     public DateOnly? ReadDate(string field)
     {
         var definition = Require(field, t => t == FieldType.Date, "Datum");
-        return FieldCodec.DecodeDate(ReadRaw(definition));
+        return FieldCodec.DecodeDate(ReadRaw(definition), definition.DayBase);
     }
 
     public ulong ReadPointer(string field)
     {
         var definition = Require(field, t => t == FieldType.Pointer, "Pointer");
-        return _game.Memory.ReadPointer(Address + (ulong)definition.Offset);
+        return _game.Memory.ReadPointer(FieldAddress(definition));
     }
 
     /// <summary>Folgt einem Pointer-Feld mit <c>struct</c>-Angabe. Nullpointer ergibt null.</summary>
@@ -71,7 +101,7 @@ public sealed class StructView
         }
 
         var target = ReadPointer(field);
-        return target == 0 ? null : _game.View(definition.Struct, target);
+        return target == 0 ? null : _game.TryView(definition.Struct, target);
     }
 
     private FieldDefinition Require(string field, Func<FieldType, bool> accepts, string expected)
@@ -83,5 +113,5 @@ public sealed class StructView
     }
 
     private byte[] ReadRaw(FieldDefinition definition) =>
-        _game.Memory.ReadBytes(Address + (ulong)definition.Offset, definition.ByteSize);
+        _game.Memory.ReadBytes(FieldAddress(definition), definition.ByteSize);
 }
