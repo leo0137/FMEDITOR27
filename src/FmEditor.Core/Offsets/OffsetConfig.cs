@@ -177,6 +177,12 @@ public sealed record FieldDefinition
     public string? Base { get; init; }
     /// <summary>Bei Strings: Anzahl Pointer bis zum String (2 = Feld zeigt auf einen Datensatz-Pointer, der auf den String zeigt).</summary>
     public int Indirection { get; init; } = 1;
+    /// <summary>
+    /// Bei Pointern: weitere Sprünge nach dem ersten Pointer, z. B. ["0x10", "0x30"] für Vertrag → Team → Verein.
+    /// Jeder Eintrag: <c>ziel = *(ziel + offset)</c>. Ein Nullpointer unterwegs ergibt 0.
+    /// </summary>
+    [JsonConverter(typeof(HexNumberListConverter))]
+    public IReadOnlyList<long> Path { get; init; } = [];
     /// <summary>Bei Datumsfeldern: Zählung des Tags im Jahr (0 = ab 0, 1 = ab 1; FM27 nutzt 1).</summary>
     public int DayBase { get; init; }
 

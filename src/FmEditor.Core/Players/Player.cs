@@ -20,6 +20,11 @@ public sealed record Player
     /// <summary>Fitness/Kondition als Rohwert (im Platzhalter-Layout 0–10000).</summary>
     public int? Condition { get; init; }
     public int? Morale { get; init; }
+    public int? MatchSharpness { get; init; }
+    public int? Jadedness { get; init; }
+    /// <summary>Wochengehalt laut Vertrag (null = kein Vertrag bekannt).</summary>
+    public int? Wage { get; init; }
+    public DateOnly? ContractEnd { get; init; }
     public IReadOnlyList<PlayerAttribute> Attributes { get; init; } = [];
 
     public string DisplayName => string.IsNullOrWhiteSpace(CommonName) ? $"{FirstName} {LastName}".Trim() : CommonName;

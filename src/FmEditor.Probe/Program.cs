@@ -235,6 +235,8 @@ public static class Program
                 Console.WriteLine();
                 Console.WriteLine($"# {p.DisplayName}  ID {p.Id}  @ 0x{p.Address:X}");
                 Console.WriteLine($"  Nation {p.Nationality ?? "?"}  geb. {p.DateOfBirth?.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) ?? "?"}  CA {p.CurrentAbility}  PA {p.PotentialAbility}");
+                Console.WriteLine($"  Verein {p.ClubName ?? "–"}  Gehalt {p.Wage?.ToString(CultureInfo.InvariantCulture) ?? "–"}  Vertrag bis {p.ContractEnd?.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) ?? "–"}");
+                Console.WriteLine($"  Spielpraxis {p.MatchSharpness?.ToString(CultureInfo.InvariantCulture) ?? "–"}  Frische {p.Jadedness?.ToString(CultureInfo.InvariantCulture) ?? "–"}  Kondition {p.Condition?.ToString(CultureInfo.InvariantCulture) ?? "–"}");
                 foreach (var group in p.Attributes.GroupBy(a => a.Group))
                 {
                     Console.WriteLine($"  {group.Key}: " + string.Join(", ", group.Select(a => $"{a.Label} {a.DisplayValue} ({a.RawValue})")));

@@ -18,6 +18,7 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
         ["goalkeeping"] = "Torwart",
         ["hidden"] = "Versteckt",
         ["personality"] = "Persönlichkeit",
+        ["positions"] = "Positionen",
     };
 
     private readonly PlayerRow _row;
@@ -36,7 +37,7 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
         _view = game.View(PlayerParser.StructName, row.Player.Address);
         var layout = _view.Layout;
 
-        CoreValues = new[] { "currentAbility", "potentialAbility", "condition", "morale" }
+        CoreValues = new[] { "currentAbility", "potentialAbility", "condition", "matchSharpness", "jadedness", "morale" }
             .Where(layout.Fields.ContainsKey)
             .Select(f => RawEditable(layout.Fields[f]))
             .ToList();

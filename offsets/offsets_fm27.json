@@ -3,7 +3,7 @@
   "game": "Football Manager 27",
   "gameVersion": "27.0.0 (Steam, game_plugin.dll 0x1849A000)",
   "verified": true,
-  "notes": "Live gemessen am 2026-12-07 (nur lesend), gegen FMRTE geprüft. 'fmprobe pruefen': 125.666 Spieler gelesen, alle plausibel. Thielmann/Hübers: CA, PA, ID, Geburtsdatum, Nation und 96 von 98 Attributwerten wie FMRTE (Balance bzw. Führungsqualitäten zeigt FMRTE um 1 höher). Torwart-Attribute und Füße aus der FM-Reihenfolge erschlossen, nicht gegen FMRTE geprüft. Verein noch nicht definiert.",
+  "notes": "Live gemessen am 2026-12-07 (nur lesend), gegen FMRTE geprüft. 'fmprobe pruefen': 125.666 Spieler gelesen, alle plausibel. Thielmann/Hübers: CA, PA, ID, Geburtsdatum, Nation, alle Attribute (Anzeige = raw/5), alle 14 FMRTE-Positionen, Spielpraxis/Frische/Kondition, Gehalt, Vertragsende und Verein wie FMRTE. Verein über Vertrag → Team → Verein (118.543 Spieler mit Vertrag, 0 Fehler). Libero (posSW) zeigt FMRTE nicht an. Torwart-Attribute und Füße aus der FM-Reihenfolge erschlossen. Moral noch nicht gefunden.",
   "process": {
     "names": [
       "fm",
@@ -99,6 +99,22 @@
           "type": "pointer",
           "struct": "Nation",
           "label": "Nationalität"
+        },
+        "contract": {
+          "offset": "0xA8",
+          "type": "pointer",
+          "struct": "Contract",
+          "label": "Vertrag"
+        },
+        "club": {
+          "offset": "0xA8",
+          "type": "pointer",
+          "struct": "Club",
+          "path": [
+            "0x10",
+            "0x30"
+          ],
+          "label": "Verein (über Vertrag → Team → Verein)"
         },
         "dateOfBirth": {
           "offset": "0x88",
@@ -757,6 +773,193 @@
           "label": "Kontroversität",
           "min": 1,
           "max": 20
+        },
+        "posGK": {
+          "base": "data",
+          "offset": "0x8",
+          "type": "uint8",
+          "group": "positions",
+          "label": "Torwart (TW)",
+          "min": 1,
+          "max": 20
+        },
+        "posSW": {
+          "base": "data",
+          "offset": "0x9",
+          "type": "uint8",
+          "group": "positions",
+          "label": "Libero (LIB)",
+          "min": 1,
+          "max": 20
+        },
+        "posDL": {
+          "base": "data",
+          "offset": "0xA",
+          "type": "uint8",
+          "group": "positions",
+          "label": "Verteidiger links (VL)",
+          "min": 1,
+          "max": 20
+        },
+        "posDC": {
+          "base": "data",
+          "offset": "0xB",
+          "type": "uint8",
+          "group": "positions",
+          "label": "Innenverteidiger (IV)",
+          "min": 1,
+          "max": 20
+        },
+        "posDR": {
+          "base": "data",
+          "offset": "0xC",
+          "type": "uint8",
+          "group": "positions",
+          "label": "Verteidiger rechts (VR)",
+          "min": 1,
+          "max": 20
+        },
+        "posDM": {
+          "base": "data",
+          "offset": "0xD",
+          "type": "uint8",
+          "group": "positions",
+          "label": "Defensives Mittelfeld (DM)",
+          "min": 1,
+          "max": 20
+        },
+        "posML": {
+          "base": "data",
+          "offset": "0xE",
+          "type": "uint8",
+          "group": "positions",
+          "label": "Mittelfeld links (ML)",
+          "min": 1,
+          "max": 20
+        },
+        "posMC": {
+          "base": "data",
+          "offset": "0xF",
+          "type": "uint8",
+          "group": "positions",
+          "label": "Zentrales Mittelfeld (ZM)",
+          "min": 1,
+          "max": 20
+        },
+        "posMR": {
+          "base": "data",
+          "offset": "0x10",
+          "type": "uint8",
+          "group": "positions",
+          "label": "Mittelfeld rechts (MR)",
+          "min": 1,
+          "max": 20
+        },
+        "posAML": {
+          "base": "data",
+          "offset": "0x11",
+          "type": "uint8",
+          "group": "positions",
+          "label": "Offensiv links (OML)",
+          "min": 1,
+          "max": 20
+        },
+        "posAMC": {
+          "base": "data",
+          "offset": "0x12",
+          "type": "uint8",
+          "group": "positions",
+          "label": "Offensiv zentral (OMZ)",
+          "min": 1,
+          "max": 20
+        },
+        "posAMR": {
+          "base": "data",
+          "offset": "0x13",
+          "type": "uint8",
+          "group": "positions",
+          "label": "Offensiv rechts (OMR)",
+          "min": 1,
+          "max": 20
+        },
+        "posST": {
+          "base": "data",
+          "offset": "0x14",
+          "type": "uint8",
+          "group": "positions",
+          "label": "Stürmer (ST)",
+          "min": 1,
+          "max": 20
+        },
+        "posWBL": {
+          "base": "data",
+          "offset": "0x15",
+          "type": "uint8",
+          "group": "positions",
+          "label": "Außenverteidiger links (AVL)",
+          "min": 1,
+          "max": 20
+        },
+        "posWBR": {
+          "base": "data",
+          "offset": "0x16",
+          "type": "uint8",
+          "group": "positions",
+          "label": "Außenverteidiger rechts (AVR)",
+          "min": 1,
+          "max": 20
+        },
+        "matchSharpness": {
+          "base": "data",
+          "offset": "0x110",
+          "type": "int16",
+          "min": 0,
+          "max": 10000,
+          "label": "Spielpraxis"
+        },
+        "jadedness": {
+          "base": "data",
+          "offset": "0x112",
+          "type": "int16",
+          "min": -1000,
+          "max": 1000,
+          "label": "Frische (Jadedness)"
+        },
+        "condition": {
+          "base": "data",
+          "offset": "0x114",
+          "type": "int16",
+          "min": 0,
+          "max": 10000,
+          "label": "Kondition"
+        }
+      }
+    },
+    "Club": {
+      "size": "0xC8",
+      "fields": {
+        "name": {
+          "offset": "0xC0",
+          "type": "string",
+          "label": "Name"
+        }
+      }
+    },
+    "Contract": {
+      "size": "0x50",
+      "fields": {
+        "wage": {
+          "offset": "0x20",
+          "type": "int32",
+          "min": 0,
+          "max": 100000000,
+          "label": "Gehalt (pro Woche)"
+        },
+        "endDate": {
+          "offset": "0x48",
+          "type": "date",
+          "dayBase": 1,
+          "label": "Vertragsende"
         }
       }
     }
