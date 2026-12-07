@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "game": "Football Manager 27",
   "gameVersion": "27.0.0 (Steam, game_plugin.dll 0x1849A000)",
-  "verified": false,
-  "notes": "Live gemessen am 2026-12-07 (nur lesend) an Jan Thielmann und Timo Hübers, gegen FMRTE geprüft. CA/PA und Abschluss per Änderungstest bestätigt. Torwart-Attribute und Füße aus der FM-Reihenfolge erschlossen. verified=true erst nach 'fmprobe pruefen' über alle Spieler.",
+  "verified": true,
+  "notes": "Live gemessen am 2026-12-07 (nur lesend), gegen FMRTE geprüft. 'fmprobe pruefen': 125.666 Spieler gelesen, alle plausibel. Thielmann/Hübers: CA, PA, ID, Geburtsdatum, Nation und 96 von 98 Attributwerten wie FMRTE (Balance bzw. Führungsqualitäten zeigt FMRTE um 1 höher). Torwart-Attribute und Füße aus der FM-Reihenfolge erschlossen, nicht gegen FMRTE geprüft. Verein noch nicht definiert.",
   "process": {
     "names": [
       "fm",
