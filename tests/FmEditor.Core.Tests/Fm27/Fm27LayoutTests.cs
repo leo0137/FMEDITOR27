@@ -114,6 +114,7 @@ public class Fm27LayoutTests
             Memory.Write(d + 0x110, (short)10000);
             Memory.Write(d + 0x112, (short)(last == "Thielmann" ? 32 : 334));
             Memory.Write(d + 0x114, (short)(last == "Thielmann" ? 8100 : 8039));
+            Memory.Write(d + 0x124, (byte)(last == "Thielmann" ? 12 : 16));
             for (var i = 0; i < 8; i++)
             {
                 if (i != 2)
@@ -176,6 +177,7 @@ public class Fm27LayoutTests
         Assert.Equal(10000, thielmann.MatchSharpness);
         Assert.Equal(32, thielmann.Jadedness);
         Assert.Equal(8100, thielmann.Condition);
+        Assert.Equal(12, thielmann.Morale);
         int Pos(Player p, string key) => p.Attributes.Single(a => a.Key == key).DisplayValue;
         Assert.Equal(15, Pos(thielmann, "posDR"));
         Assert.Equal(16, Pos(thielmann, "posWBR"));
@@ -189,6 +191,7 @@ public class Fm27LayoutTests
         Assert.Equal("Cerezo Osaka", huebers.ClubName);
         Assert.Equal(334, huebers.Jadedness);
         Assert.Equal(8039, huebers.Condition);
+        Assert.Equal(16, huebers.Morale);
         Assert.Equal(20, huebers.Attributes.Single(a => a.Key == "posDC").DisplayValue);
         Assert.Equal(DataQualityVerdict.Good, result.Quality.Verdict);
     }

@@ -3,7 +3,7 @@
   "game": "Football Manager 27",
   "gameVersion": "27.0.0 (Steam, game_plugin.dll 0x1849A000)",
   "verified": true,
-  "notes": "Live gemessen am 2026-12-07 (nur lesend), gegen FMRTE geprüft. 'fmprobe pruefen': 125.666 Spieler gelesen, alle plausibel. Thielmann/Hübers: CA, PA, ID, Geburtsdatum, Nation, alle Attribute (Anzeige = raw/5), alle 14 FMRTE-Positionen, Spielpraxis/Frische/Kondition, Gehalt, Vertragsende und Verein wie FMRTE. Verein über Vertrag → Team → Verein (118.543 Spieler mit Vertrag, 0 Fehler). Libero (posSW) zeigt FMRTE nicht an. Torwart-Attribute und Füße aus der FM-Reihenfolge erschlossen. Moral noch nicht gefunden.",
+  "notes": "Live gemessen am 2026-12-07 (nur lesend), gegen FMRTE geprüft. 'fmprobe pruefen': 125.666 Spieler gelesen, alle plausibel. Thielmann/Hübers: CA, PA, ID, Geburtsdatum, Nation, alle Attribute (Anzeige = raw/5), alle 14 FMRTE-Positionen, Spielpraxis/Frische/Kondition, Gehalt, Vertragsende und Verein wie FMRTE. Verein über Vertrag → Team → Verein (118.543 Spieler mit Vertrag, 0 Fehler). Libero (posSW) zeigt FMRTE nicht an. Torwart-Attribute und Füße aus der FM-Reihenfolge erschlossen. Moral D+0x124 per Vorher-Nachher-Test gefunden (Thielmann 12, Hübers 16).",
   "process": {
     "names": [
       "fm",
@@ -932,6 +932,14 @@
           "min": 0,
           "max": 10000,
           "label": "Kondition"
+        },
+        "morale": {
+          "base": "data",
+          "offset": "0x124",
+          "type": "uint8",
+          "min": 1,
+          "max": 20,
+          "label": "Moral"
         }
       }
     },

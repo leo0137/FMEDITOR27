@@ -27,6 +27,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private bool _suppressWriteToggle;
     private CancellationTokenSource? _searchDelay;
     private DataQualityVerdict _quality = DataQualityVerdict.Empty;
+    private readonly List<PlayerDetailViewModel> _openDetails = [];
+
+    /// <summary>
+    /// Ein offenes Spielerfenster bekommt ein neues ViewModel (z. B. nach Wechsel auf Schreibrechte)
+    /// oder muss schließen (neue Quelle geladen: neu ist dann null).
+    /// </summary>
+    public event Action<PlayerDetailViewModel, PlayerDetailViewModel?>? DetailReplaced;
 
     public MainWindowViewModel(string baseDirectory) => _baseDirectory = baseDirectory;
 
@@ -136,7 +143,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 }
             }
 
-            Detail?.Reload();
+            ReloadDetails();
             StatusText = $"{rows.Count - failed} Spieler neu gelesen."
                 + (failed > 0 ? $" {failed} nicht lesbar (Spiel beendet oder Spielstand gewechselt? Dann neu verbinden)." : "");
         }
@@ -162,6 +169,21 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         RunUndo(() => _session!.UndoAll());
     }
 
+    /// <summary>Erzeugt das ViewModel für ein eigenes Spielerfenster (Doppelklick). null, wenn nicht lesbar.</summary>
+    public PlayerDetailViewModel? OpenDetail(PlayerRow row)
+    {
+        var detail = CreateDetail(row);
+        if (detail is not null)
+        {
+            _openDetails.Add(detail);
+        }
+
+        return detail;
+    }
+
+    /// <summary>Das Fenster wurde geschlossen.</summary>
+    public void CloseDetail(PlayerDetailViewModel detail) => _openDetails.Remove(detail);
+
     public void Dispose()
     {
         _searchDelay?.Cancel();
@@ -183,19 +205,60 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             return;
         }
 
+        Detail = CreateDetail(value);
+    }
+
+    private PlayerDetailViewModel? CreateDetail(PlayerRow row)
+    {
+        if (_game is null || _parser is null || _session is null)
+        {
+            return null;
+        }
+
         try
         {
-            Detail = new PlayerDetailViewModel(value, _game, _parser, _session, message => StatusText = message);
+            PlayerDetailViewModel? created = null;
+            created = new PlayerDetailViewModel(row, _game, _parser, _session, message =>
+            {
+                StatusText = message;
+                SyncOtherViewsOf(row, created);
+            }) { CanEdit = IsWriteMode };
+            return created;
         }
         catch (Exception ex) when (IsReadFailure(ex))
         {
-            Detail = null;
-            StatusText = $"{value.Name} konnte nicht gelesen werden: {ex.Message}";
+            StatusText = $"{row.Name} konnte nicht gelesen werden: {ex.Message}";
+            return null;
+        }
+    }
+
+    private IEnumerable<PlayerDetailViewModel> AllDetails() =>
+        Detail is null ? _openDetails : _openDetails.Prepend(Detail);
+
+    /// <summary>Nach einer Änderung in einem Fenster die anderen Ansichten desselben Spielers nachziehen.</summary>
+    private void SyncOtherViewsOf(PlayerRow row, PlayerDetailViewModel? source)
+    {
+        foreach (var detail in AllDetails().Where(d => d.Row == row && d != source).ToList())
+        {
+            detail.Reload();
+        }
+    }
+
+    private void ReloadDetails()
+    {
+        foreach (var detail in AllDetails())
+        {
+            detail.Reload();
         }
     }
 
     partial void OnIsWriteModeChanged(bool value)
     {
+        foreach (var detail in AllDetails())
+        {
+            detail.CanEdit = value;
+        }
+
         if (_suppressWriteToggle || _session is null)
         {
             return;
@@ -244,6 +307,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _memory?.Dispose();
         UseSource(provider, config);
         OnSelectedPlayerChanged(SelectedPlayer);
+        foreach (var old in _openDetails.ToList())
+        {
+            var fresh = CreateDetail(old.Row);
+            _openDetails.Remove(old);
+            if (fresh is not null)
+            {
+                _openDetails.Add(fresh);
+            }
+
+            DetailReplaced?.Invoke(old, fresh);
+        }
     }
 
     [SupportedOSPlatform("windows")]
@@ -284,6 +358,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             });
 
             _memory?.Dispose();
+            foreach (var old in _openDetails.ToList())
+            {
+                DetailReplaced?.Invoke(old, null);
+            }
+
+            _openDetails.Clear();
             UseSource(opened, config);
             OffsetInfo = $"{config.Game} · Offsets {config.GameVersion}{(config.Verified ? "" : " (unverifiziert)")}";
             SourceName = opened.DisplayName;
@@ -358,7 +438,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             var results = undo();
             ReloadRowsTouchedBy(results);
-            Detail?.Reload();
+            ReloadDetails();
             var conflicts = results.Count(r => r.GameChangedValue);
             StatusText = $"{results.Count} Änderung(en) zurückgenommen."
                 + (conflicts > 0 ? $" Hinweis: {conflicts} Wert(e) hatte das Spiel inzwischen selbst verändert." : "");

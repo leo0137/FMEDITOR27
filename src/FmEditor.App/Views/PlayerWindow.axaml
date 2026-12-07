@@ -1,0 +1,217 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FmEditor.App.ViewModels"
+        x:Class="FmEditor.App.Views.PlayerWindow"
+        x:DataType="vm:PlayerDetailViewModel"
+        Title="{Binding Title}"
+        Width="1080" Height="720" MinWidth="820" MinHeight="520">
+
+  <Window.Styles>
+    <!-- Kompakt wie im Spiel: Zahl eintippen oder mit dem Mausrad ändern -->
+    <Style Selector="NumericUpDown.attr">
+      <Setter Property="Width" Value="76" />
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="4,0" />
+      <Setter Property="ShowButtonSpinner" Value="False" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FormatString" Value="0" />
+      <Setter Property="Increment" Value="1" />
+      <Setter Property="ClipValueToMinMax" Value="True" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="NumericUpDown.pos">
+      <Setter Property="Width" Value="76" />
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="4,0" />
+      <Setter Property="ShowButtonSpinner" Value="False" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FormatString" Value="0" />
+      <Setter Property="Increment" Value="1" />
+      <Setter Property="ClipValueToMinMax" Value="True" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="NumericUpDown.attr /template/ TextBox, NumericUpDown.pos /template/ TextBox">
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="2,0" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="NumericUpDown.wide">
+      <Setter Property="Width" Value="76" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="#7FB3FF" />
+      <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="#1B1F25" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="12" />
+    </Style>
+  </Window.Styles>
+
+  <Window.DataTemplates>
+    <!-- Eine Gruppe als Karte: Name, Rohwert, Wert -->
+    <DataTemplate DataType="vm:EditableGroup">
+      <Border Classes="card">
+        <StackPanel>
+          <TextBlock Classes="section" Text="{Binding Title}" />
+          <ItemsControl ItemsSource="{Binding Values}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:EditableValue">
+                <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,1">
+                  <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Text="{Binding Hint}" Opacity="0.4" FontSize="11" VerticalAlignment="Center" Margin="6,0" />
+                  <NumericUpDown Grid.Column="2" Classes="attr" Value="{Binding Value}"
+                                 Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
+                                 IsReadOnly="{Binding !$parent[Window].((vm:PlayerDetailViewModel)DataContext).CanEdit}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+
+    <!-- Ein Feld auf dem Positions-Spielfeld -->
+    <DataTemplate DataType="vm:PositionCell">
+      <Border Background="{Binding Background}" CornerRadius="6" Padding="6" Margin="4" Width="96">
+        <StackPanel Spacing="4" HorizontalAlignment="Center">
+          <TextBlock Text="{Binding ShortName}" FontWeight="Bold" HorizontalAlignment="Center" />
+          <NumericUpDown Classes="pos" Value="{Binding Value.Value}" Minimum="{Binding Value.Minimum}" Maximum="{Binding Value.Maximum}"
+                         ToolTip.Tip="{Binding Value.Label}"
+                         IsReadOnly="{Binding !$parent[Window].((vm:PlayerDetailViewModel)DataContext).CanEdit}" />
+        </StackPanel>
+      </Border>
+    </DataTemplate>
+  </Window.DataTemplates>
+
+  <DockPanel>
+    <!-- Kopfzeile: bleibt immer sichtbar -->
+    <Border DockPanel.Dock="Top" Background="#1E2228" Padding="16,12">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="2">
+          <TextBlock Text="{Binding Row.Name}" FontSize="22" FontWeight="Bold" />
+          <TextBlock Text="{Binding Subtitle}" Opacity="0.8" />
+          <TextBlock Text="{Binding ContractText}" Opacity="0.65" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <ItemsControl ItemsSource="{Binding AbilityValues}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="12" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:EditableValue">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{Binding Label}" Opacity="0.7" FontSize="12" />
+                  <NumericUpDown Classes="attr wide" Value="{Binding Value}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
+                                 IsReadOnly="{Binding !$parent[Window].((vm:PlayerDetailViewModel)DataContext).CanEdit}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border CornerRadius="4" Padding="10,4" VerticalAlignment="Center" Background="#2E7D32" IsVisible="{Binding !CanEdit}">
+            <TextBlock Text="NUR LESEN" FontWeight="Bold" Foreground="White" />
+          </Border>
+          <Border CornerRadius="4" Padding="10,4" VerticalAlignment="Center" Background="#C62828" IsVisible="{Binding CanEdit}">
+            <TextBlock Text="SCHREIBMODUS" FontWeight="Bold" Foreground="White" />
+          </Border>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Border DockPanel.Dock="Top" Background="#3A2E12" Padding="16,6"
+            IsVisible="{Binding Warnings, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <TextBlock Text="{Binding Warnings}" Foreground="#FFB74D" TextWrapping="Wrap" />
+    </Border>
+
+    <TabControl Padding="12">
+      <TabItem Header="Attribute">
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding AttributeColumns}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.Styles>
+              <Style Selector="ContentPresenter">
+                <Setter Property="Margin" Value="4" />
+              </Style>
+            </ItemsControl.Styles>
+          </ItemsControl>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Positionen" IsVisible="{Binding HasPositions}">
+        <ScrollViewer>
+          <Border Background="#1F3A24" CornerRadius="8" Padding="16" HorizontalAlignment="Center" Margin="0,8">
+            <!-- Spielfeld von vorn (Sturm oben) nach hinten (Tor unten) -->
+            <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+              <ContentControl Grid.Row="0" Grid.Column="1" Content="{Binding Positions[ST]}" />
+              <ContentControl Grid.Row="1" Grid.Column="0" Content="{Binding Positions[AML]}" />
+              <ContentControl Grid.Row="1" Grid.Column="1" Content="{Binding Positions[AMC]}" />
+              <ContentControl Grid.Row="1" Grid.Column="2" Content="{Binding Positions[AMR]}" />
+              <ContentControl Grid.Row="2" Grid.Column="0" Content="{Binding Positions[ML]}" />
+              <ContentControl Grid.Row="2" Grid.Column="1" Content="{Binding Positions[MC]}" />
+              <ContentControl Grid.Row="2" Grid.Column="2" Content="{Binding Positions[MR]}" />
+              <ContentControl Grid.Row="3" Grid.Column="0" Content="{Binding Positions[WBL]}" />
+              <ContentControl Grid.Row="3" Grid.Column="1" Content="{Binding Positions[DM]}" />
+              <ContentControl Grid.Row="3" Grid.Column="2" Content="{Binding Positions[WBR]}" />
+              <ContentControl Grid.Row="4" Grid.Column="0" Content="{Binding Positions[DL]}" />
+              <ContentControl Grid.Row="4" Grid.Column="1" Content="{Binding Positions[DC]}" />
+              <ContentControl Grid.Row="4" Grid.Column="2" Content="{Binding Positions[DR]}" />
+              <ContentControl Grid.Row="5" Grid.Column="1" Content="{Binding Positions[SW]}" />
+              <ContentControl Grid.Row="6" Grid.Column="1" Content="{Binding Positions[GK]}" />
+            </Grid>
+          </Border>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Fitness &amp; Moral" IsVisible="{Binding HasFitness}">
+        <Border Classes="card" HorizontalAlignment="Left" MinWidth="420" Margin="4">
+          <ItemsControl ItemsSource="{Binding FitnessValues}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:EditableValue">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                  <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                  <NumericUpDown Grid.Column="1" Classes="attr wide" Value="{Binding Value}"
+                                 Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
+                                 IsReadOnly="{Binding !$parent[Window].((vm:PlayerDetailViewModel)DataContext).CanEdit}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+      </TabItem>
+
+      <TabItem Header="Weitere Werte">
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding OtherGroups}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.Styles>
+              <Style Selector="ContentPresenter">
+                <Setter Property="Margin" Value="4" />
+              </Style>
+            </ItemsControl.Styles>
+          </ItemsControl>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Allgemein" IsVisible="{Binding HasBirthDate}">
+        <Border Classes="card" HorizontalAlignment="Left" MinWidth="420" Margin="4">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="Geburtsdatum" VerticalAlignment="Center" />
+            <CalendarDatePicker Grid.Column="1" SelectedDate="{Binding BirthDate}" Width="150"
+                                SelectedDateFormat="Custom" CustomDateFormatString="dd.MM.yyyy"
+                                IsEnabled="{Binding CanEdit}" />
+          </Grid>
+        </Border>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

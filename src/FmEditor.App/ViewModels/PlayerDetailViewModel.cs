@@ -37,18 +37,27 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
         _view = game.View(PlayerParser.StructName, row.Player.Address);
         var layout = _view.Layout;
 
-        CoreValues = new[] { "currentAbility", "potentialAbility", "condition", "matchSharpness", "jadedness", "morale" }
-            .Where(layout.Fields.ContainsKey)
-            .Select(f => RawEditable(layout.Fields[f]))
-            .ToList();
+        AbilityValues = RawValues(layout, "currentAbility", "potentialAbility");
+        FitnessValues = RawValues(layout, "condition", "jadedness", "matchSharpness", "morale");
+        CoreValues = [.. AbilityValues, .. FitnessValues];
 
-        Groups = row.Player.Attributes
+        var byGroup = row.Player.Attributes
             .GroupBy(a => a.Group)
-            .Select(g => new EditableGroup(
+            .ToDictionary(g => g.Key, g => new EditableGroup(
                 GroupTitles.GetValueOrDefault(g.Key, g.Key),
                 g.Select(a => new EditableValue(a.Key, a.Label, a.DisplayValue, MemoryEditSession.DisplayMin,
-                    MemoryEditSession.DisplayMax, CommitAttribute, RawHint(a))).ToList()))
-            .ToList();
+                    MemoryEditSession.DisplayMax, CommitAttribute, RawHint(a))).ToList()));
+        Groups = [.. byGroup.Values];
+        Positions = byGroup.TryGetValue("positions", out var positions)
+            ? new PositionMap(positions.Values)
+            : new PositionMap([]);
+
+        // Wie im Spiel: Torwartwerte nur bei Torhütern neben Technik/Mental/Physis, sonst unter "Weitere".
+        var isKeeper = Positions.Count == 0 || (Positions["GK"]?.Value.Value ?? 0) >= 10;
+        string[] columns = isKeeper ? ["technical", "mental", "physical", "goalkeeping"] : ["technical", "mental", "physical"];
+        string[] others = isKeeper ? ["personality", "hidden"] : ["personality", "hidden", "goalkeeping"];
+        AttributeColumns = [.. columns.Where(byGroup.ContainsKey).Select(k => byGroup[k])];
+        OtherGroups = [.. others.Where(byGroup.ContainsKey).Select(k => byGroup[k])];
 
         _suppressDate = true;
         BirthDate = ToDateTime(row.Player.DateOfBirth);
@@ -58,8 +67,41 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
 
     public PlayerRow Row => _row;
     public bool HasBirthDate => _view.HasField("dateOfBirth");
+    /// <summary>Alle Einzelwerte (Fähigkeit + Fitness), für Neu-Lesen.</summary>
     public IReadOnlyList<EditableValue> CoreValues { get; }
+    public IReadOnlyList<EditableValue> AbilityValues { get; }
+    public IReadOnlyList<EditableValue> FitnessValues { get; }
+    public bool HasFitness => FitnessValues.Count > 0;
+
+    /// <summary>Alle Attributgruppen, für Neu-Lesen.</summary>
     public IReadOnlyList<EditableGroup> Groups { get; }
+
+    /// <summary>Technik, Mental, Physis (und Torwart) nebeneinander wie im Spiel.</summary>
+    public IReadOnlyList<EditableGroup> AttributeColumns { get; }
+
+    /// <summary>Persönlichkeit und versteckte Werte.</summary>
+    public IReadOnlyList<EditableGroup> OtherGroups { get; }
+
+    public PositionMap Positions { get; }
+    public bool HasPositions => Positions.Count > 0;
+
+    public string Title => $"{_row.Name} – FMEDITOR27";
+    public string Subtitle => string.Join(" · ", new[]
+    {
+        _row.Club, _row.Nation, _row.Age is { } age ? $"{age} Jahre" : null,
+    }.Where(s => !string.IsNullOrEmpty(s)));
+
+    public string ContractText => _row.Player switch
+    {
+        { Wage: { } wage, ContractEnd: { } end } => $"{wage.ToString("N0", CultureInfo.CurrentCulture)} £/Woche bis {end:dd.MM.yyyy}",
+        { Wage: { } wage } => $"{wage.ToString("N0", CultureInfo.CurrentCulture)} £/Woche",
+        { ContractEnd: { } end } => $"Vertrag bis {end:dd.MM.yyyy}",
+        _ => "kein Vertrag",
+    };
+
+    /// <summary>Werte dürfen geändert werden (Schreibmodus aktiv). Setzt das Hauptfenster.</summary>
+    [ObservableProperty]
+    public partial bool CanEdit { get; set; }
 
     [ObservableProperty]
     public partial DateTime? BirthDate { get; set; }
@@ -88,6 +130,8 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
         BirthDate = ToDateTime(player.DateOfBirth);
         _suppressDate = false;
         UpdateWarnings();
+        OnPropertyChanged(nameof(Subtitle));
+        OnPropertyChanged(nameof(ContractText));
     }
 
     partial void OnBirthDateChanged(DateTime? value)
@@ -104,6 +148,9 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
             _suppressDate = false;
         }
     }
+
+    private IReadOnlyList<EditableValue> RawValues(StructLayout layout, params string[] fields) =>
+        [.. fields.Where(layout.Fields.ContainsKey).Select(f => RawEditable(layout.Fields[f]))];
 
     private EditableValue RawEditable(FieldDefinition field)
     {
