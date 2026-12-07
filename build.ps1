@@ -24,7 +24,10 @@ if ($Publish) {
     dotnet publish src/FmEditor.App/FmEditor.App.csproj -c Release -r win-x64 --self-contained true `
         -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/win-x64
     if ($LASTEXITCODE -ne 0) { throw 'Publish fehlgeschlagen.' }
-    Write-Host "Fertig: artifacts\win-x64\FMEDITOR27.exe"
+    dotnet publish src/FmEditor.Probe/FmEditor.Probe.csproj -c Release -r win-x64 --self-contained true `
+        -p:PublishSingleFile=true -o artifacts/win-x64
+    if ($LASTEXITCODE -ne 0) { throw 'Publish (fmprobe) fehlgeschlagen.' }
+    Write-Host "Fertig: artifacts\win-x64\FMEDITOR27.exe und artifacts\win-x64\fmprobe.exe"
 }
 
 if ($Run) {

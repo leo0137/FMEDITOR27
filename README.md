@@ -30,6 +30,7 @@ Voraussetzung: [.NET 10 SDK](https://dotnet.microsoft.com/download) (Windows, Li
 - Der Schalter **„Schreiben aktivieren“** schaltet den Schreibmodus ein. Bei einer Live-Verbindung wird FM dafür mit Schreibrechten neu geöffnet.
 - Bearbeitbar sind CA, PA, Fitness, Moral, Geburtsdatum und alle Attribute (1–20). Jeder Wert wird vor dem Schreiben gegen
   Datentyp und `min`/`max` der Offset-Datei geprüft und nach dem Schreiben zur Kontrolle zurückgelesen.
+- Meldet die Datenprüfung beim Laden, dass die Offsets nicht passen, bleibt der Schreibmodus gesperrt.
 - Vor jeder Änderung werden die Originalbytes gesichert: **„Rückgängig“** nimmt die letzte Änderung zurück, **„Alles zurücksetzen“** alle.
   Hat das Spiel einen Wert inzwischen selbst verändert (z. B. Fitness nach einem Spiel), weist die Statuszeile darauf hin.
 
@@ -37,12 +38,27 @@ Beim Start lädt die App automatisch die Mock-Welt (`testdata/mock_world.json`: 
 **„Mit FM27 verbinden“** (nur unter Windows) sucht den laufenden FM-Prozess (Steam, Epic, Game Pass) und liest ihn mit den
 Offsets aus `offsets/offsets_fm27.json`.
 
+## Offsets messen (`fmprobe`)
+
+`fmprobe` durchsucht FM27 oder eine Datei **nur lesend** und hilft, die echten Offsets zu finden:
+
+```powershell
+dotnet run --project src/FmEditor.Probe -- spieler Florian Wirtz   # Spieler-Struct über Vor- und Nachname finden
+dotnet run --project src/FmEditor.Probe -- dump 0x1F2A3B4C000 0x200  # Speicher anzeigen und deuten
+dotnet run --project src/FmEditor.Probe -- pruefen                   # Offset-Datei anwenden, Datenqualität bewerten
+dotnet run --project src/FmEditor.Probe -- --datei save.dec text "Wirtz"  # in einem entpackten Spielstand suchen
+```
+
+Die App prüft beim Laden ebenfalls die Datenqualität und warnt, wenn die Offsets offensichtlich nicht passen.
+
 ## Projektstruktur
 
 ```
 FmEditor.slnx
 ├─ src/
 │  ├─ FmEditor.Core/              plattformunabhängiger Kern
+│  │  ├─ Loading/                 PlayerLoader (Hintergrund, Seiten-Cache, fehlertolerant), Datenqualitäts-Prüfung
+│  │  ├─ Probing/                 Speichersuche, Objekt-Finder, Dump-Deutung (für fmprobe)
 │  │  ├─ Editing/                 MemoryEditSession (Schreiben, Validierung, Undo), Plausibilitätsregeln
 │  │  ├─ Memory/                  IMemoryProvider, Lese-Helfer, Pointer-Ketten, AOB-Scanner
 │  │  ├─ Offsets/                 Offset-Datei: Modell, Loader, Validierung
@@ -51,6 +67,7 @@ FmEditor.slnx
 │  │  ├─ Processes/               Erkennung Steam / Epic / Game Pass
 │  │  └─ Mock/                    MockMemoryProvider und MockWorldBuilder
 │  ├─ FmEditor.Memory.Windows/    LiveWindowsMemoryProvider (Win32), Prozesssuche
+│  ├─ FmEditor.Probe/             fmprobe: Mess-Werkzeug für Offsets (nur lesend)
 │  └─ FmEditor.App/               Avalonia-Oberfläche (Dark Mode, MVVM)
 ├─ tests/FmEditor.Core.Tests/     xUnit-Tests (laufen auf jedem Betriebssystem)
 ├─ offsets/offsets_fm27.json      Speicher-Layout je Spielversion (ohne Neukompilieren änderbar)
