@@ -105,6 +105,22 @@ public static class OffsetLoader
                 errors.Add($"Struct '{layout.Name}': size muss > 0 sein.");
             }
 
+            foreach (var variant in layout.Variants)
+            {
+                if (string.IsNullOrWhiteSpace(variant.Module))
+                {
+                    errors.Add($"Struct '{layout.Name}', Variante '{variant.Name}': module fehlt.");
+                }
+
+                foreach (var (baseName, text) in variant.Bases)
+                {
+                    if (!HexNumber.TryParse(text, out _))
+                    {
+                        errors.Add($"Struct '{layout.Name}', Variante '{variant.Name}': Basis '{baseName}' = '{text}' ist keine Zahl.");
+                    }
+                }
+            }
+
             foreach (var field in layout.Fields.Values)
             {
                 ValidateField(config, layout, field, errors);
@@ -163,7 +179,24 @@ public static class OffsetLoader
             return;
         }
 
-        if (field.Offset + field.ByteSize > layout.Size)
+        if (field.Indirection < 1 || (field.Indirection > 1 && field.Type != FieldType.String))
+        {
+            errors.Add($"{where}: indirection muss ≥ 1 sein und ist nur bei Strings erlaubt.");
+        }
+
+        if (field.DayBase is not (0 or 1))
+        {
+            errors.Add($"{where}: dayBase muss 0 oder 1 sein.");
+        }
+
+        if (field.Base is { } baseName)
+        {
+            if (layout.Variants.Count == 0 || layout.Variants.Any(v => !v.Bases.ContainsKey(baseName)))
+            {
+                errors.Add($"{where}: Basis '{baseName}' muss in jeder Variante von '{layout.Name}' definiert sein.");
+            }
+        }
+        else if (field.Offset + field.ByteSize > layout.Size)
         {
             errors.Add($"{where}: Feld (0x{field.Offset:X} + {field.ByteSize} Byte) überschreitet die Struct-Größe 0x{layout.Size:X}.");
         }

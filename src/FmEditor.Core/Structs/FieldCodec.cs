@@ -90,12 +90,15 @@ public static class FieldCodec
         }
     }
 
-    /// <summary>FM-Datum: uint16 Tag im Jahr (0-basiert), uint16 Jahr. Unplausible Werte ergeben null.</summary>
-    public static DateOnly? DecodeDate(ReadOnlySpan<byte> bytes)
+    /// <summary>
+    /// FM-Datum: uint16 Tag im Jahr, uint16 Jahr. <paramref name="dayBase"/> = 0: Tag 0 ist der 1. Januar (Platzhalter-Layout),
+    /// 1: Tag 1 ist der 1. Januar (FM27). Unplausible Werte und das FM-Leerdatum (Jahr 1900) ergeben null.
+    /// </summary>
+    public static DateOnly? DecodeDate(ReadOnlySpan<byte> bytes, int dayBase = 0)
     {
-        var day = BinaryPrimitives.ReadUInt16LittleEndian(bytes);
+        var day = BinaryPrimitives.ReadUInt16LittleEndian(bytes) - dayBase;
         var year = BinaryPrimitives.ReadUInt16LittleEndian(bytes[2..]);
-        if (year is < 1800 or > 2300 || day >= (DateTime.IsLeapYear(year) ? 366 : 365))
+        if (year is <= 1900 or > 2300 || day < 0 || day >= (DateTime.IsLeapYear(year) ? 366 : 365))
         {
             return null;
         }
@@ -103,10 +106,10 @@ public static class FieldCodec
         return new DateOnly(year, 1, 1).AddDays(day);
     }
 
-    public static byte[] EncodeDate(DateOnly date)
+    public static byte[] EncodeDate(DateOnly date, int dayBase = 0)
     {
         var bytes = new byte[4];
-        BinaryPrimitives.WriteUInt16LittleEndian(bytes, (ushort)(date.DayOfYear - 1));
+        BinaryPrimitives.WriteUInt16LittleEndian(bytes, (ushort)(date.DayOfYear - 1 + dayBase));
         BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(2), (ushort)date.Year);
         return bytes;
     }

@@ -82,7 +82,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public static bool CanAttachLive => OperatingSystem.IsWindows();
 
+    /// <summary>Gemessenes Layout des echten FM27 (Live-Verbindung).</summary>
     public string OffsetsPath => Path.Combine(_baseDirectory, "offsets", "offsets_fm27.json");
+
+    /// <summary>Layout der simulierten Mock-Welt.</summary>
+    public string MockOffsetsPath => Path.Combine(_baseDirectory, "offsets", "offsets_mock.json");
 
     public string MockWorldPath => Path.Combine(_baseDirectory, "testdata", "mock_world.json");
 
@@ -90,7 +94,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private Task LoadMock()
     {
         _liveProcessId = null;
-        return LoadAsync(config => MockWorldBuilder.FromFile(MockWorldPath, config));
+        return LoadAsync(MockOffsetsPath, config => MockWorldBuilder.FromFile(MockWorldPath, config));
     }
 
     [RelayCommand(CanExecute = nameof(CanAttachLiveNow))]
@@ -101,7 +105,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             return Task.CompletedTask;
         }
 
-        return LoadAsync(LiveOpener());
+        return LoadAsync(OffsetsPath, LiveOpener());
     }
 
     [SupportedOSPlatform("windows")]
@@ -261,7 +265,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         return provider;
     }
 
-    private async Task LoadAsync(Func<OffsetConfig, IMemoryProvider> open)
+    private async Task LoadAsync(string offsetsPath, Func<OffsetConfig, IMemoryProvider> open)
     {
         IsBusy = true;
         Progress = 0;
@@ -273,7 +277,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             var today = DateOnly.FromDateTime(DateTime.Today);
             var (config, opened, result) = await Task.Run(() =>
             {
-                var config = OffsetLoader.Load(OffsetsPath);
+                var config = OffsetLoader.Load(offsetsPath);
                 memory = open(config);
                 var game = new GameMemory(memory, config);
                 return (config, memory, PlayerLoader.LoadAll(game, new PlayerParser(config), today, progress));

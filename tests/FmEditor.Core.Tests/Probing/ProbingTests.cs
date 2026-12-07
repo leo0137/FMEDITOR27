@@ -86,6 +86,20 @@ public class ProbingTests
     }
 
     [Fact]
+    public void FindText_recognises_fm27_length_prefixed_utf8()
+    {
+        var data = new byte[64];
+        BitConverter.GetBytes(9).CopyTo(data, 12);
+        Encoding.UTF8.GetBytes("Thielmann").CopyTo(data, 16);
+        using var memory = new MockMemoryProvider();
+        memory.MapRegion(0x1000, data);
+
+        var hit = Assert.Single(MemorySearch.FindText(memory, "Thielmann", utf16: false, cancellationToken: Ct));
+
+        Assert.Equal(0x100CUL, hit.StringObject);
+    }
+
+    [Fact]
     public void FileMemoryProvider_maps_a_file_read_only()
     {
         var path = Path.Combine(Path.GetTempPath(), $"fmeditor-test-{Guid.NewGuid():N}.bin");

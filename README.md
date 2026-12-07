@@ -4,8 +4,9 @@ Echtzeit-Editor für **Football Manager 27**: liest Spieler, Vereine und Natione
 des laufenden Spiels, macht sie durchsuchbar und soll sie (ab Phase 2) sicher bearbeiten können.
 Inspiriert von Echtzeit-Editoren wie FMRTE – ein unabhängiges Projekt ohne Verbindung zu Sports Interactive oder FMRTE.
 
-> **Status: Phase 2.** Lesen und Bearbeiten funktionieren gegen eine simulierte Spielwelt (Mock).
-> Die Offsets in `offsets/offsets_fm27.json` sind **Platzhalter** und noch nicht gegen ein echtes FM27 gemessen.
+> **Status: Phase 2.5.** `offsets/offsets_fm27.json` enthält das **live gemessene und geprüfte** Layout von FM27 (Steam, 27.0.0):
+> Personenliste, Namen, Geburtsdatum, CA/PA, alle Attribute, Persönlichkeit. `fmprobe pruefen` liest 125.666 Spieler, alle plausibel.
+> Noch nicht enthalten: Verein, Fitness, Moral. Die Mock-Welt nutzt das Platzhalter-Layout `offsets/offsets_mock.json`.
 
 ![Spieler-Editor im Schreibmodus (Mock-Daten)](docs/screenshot.png)
 
@@ -36,7 +37,7 @@ Voraussetzung: [.NET 10 SDK](https://dotnet.microsoft.com/download) (Windows, Li
 
 Beim Start lädt die App automatisch die Mock-Welt (`testdata/mock_world.json`: 264 fiktive Spieler, 12 Vereine).
 **„Mit FM27 verbinden“** (nur unter Windows) sucht den laufenden FM-Prozess (Steam, Epic, Game Pass) und liest ihn mit den
-Offsets aus `offsets/offsets_fm27.json`.
+Offsets aus `offsets/offsets_fm27.json`; „Mock-Daten laden“ nutzt `offsets/offsets_mock.json`.
 
 ## Offsets messen (`fmprobe`)
 
@@ -70,7 +71,8 @@ FmEditor.slnx
 │  ├─ FmEditor.Probe/             fmprobe: Mess-Werkzeug für Offsets (nur lesend)
 │  └─ FmEditor.App/               Avalonia-Oberfläche (Dark Mode, MVVM)
 ├─ tests/FmEditor.Core.Tests/     xUnit-Tests (laufen auf jedem Betriebssystem)
-├─ offsets/offsets_fm27.json      Speicher-Layout je Spielversion (ohne Neukompilieren änderbar)
+├─ offsets/offsets_fm27.json      gemessenes FM27-Layout (ohne Neukompilieren änderbar)
+├─ offsets/offsets_mock.json      Platzhalter-Layout der Mock-Welt
 ├─ testdata/mock_world.json       simulierte Spielwelt
 └─ tools/generate_mock_world.py   erzeugt die Mock-Welt neu
 ```

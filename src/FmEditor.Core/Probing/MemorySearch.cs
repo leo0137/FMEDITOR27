@@ -7,7 +7,10 @@ namespace FmEditor.Core.Probing;
 /// <summary>Fundstelle eines Textes im Speicher.</summary>
 /// <param name="Address">Adresse des ersten Zeichens.</param>
 /// <param name="Encoding">"utf16" oder "utf8".</param>
-/// <param name="StringObject">Bei IL2CPP-Strings die Adresse des String-Objekts (Länge passt), sonst null.</param>
+/// <param name="StringObject">
+/// Adresse des String-Kopfs, falls einer erkannt wurde: IL2CPP-String-Objekt (UTF-16) bzw. int32-Längenfeld direkt vor dem
+/// UTF-8-Text (FM27). Sonst null.
+/// </param>
 public sealed record TextHit(ulong Address, string Encoding, ulong? StringObject)
 {
     /// <summary>Adressen, auf die ein Feld zeigen würde, das diesen Text referenziert.</summary>
@@ -110,11 +113,27 @@ public static class MemorySearch
 
         if (utf8)
         {
-            foreach (var hit in FindAll(memory, Encoding.UTF8.GetBytes(text), alignment: 1, cancellationToken))
+            var bytes = Encoding.UTF8.GetBytes(text);
+            foreach (var hit in FindAll(memory, bytes, alignment: 1, cancellationToken))
             {
-                yield return new TextHit(hit, "utf8", null);
+                yield return new TextHit(hit, "utf8", LengthFieldFor(memory, hit, bytes.Length));
             }
         }
+    }
+
+    /// <summary>Prüft, ob direkt vor dem UTF-8-Text ein int32-Längenfeld mit der Byte-Länge steht (FM27-Strings).</summary>
+    public static ulong? LengthFieldFor(IMemoryProvider memory, ulong textAddress, int byteLength)
+    {
+        ArgumentNullException.ThrowIfNull(memory);
+        if (textAddress < 4)
+        {
+            return null;
+        }
+
+        Span<byte> buffer = stackalloc byte[4];
+        return memory.TryRead(textAddress - 4, buffer) && BinaryPrimitives.ReadInt32LittleEndian(buffer) == byteLength
+            ? textAddress - 4
+            : null;
     }
 
     /// <summary>Prüft, ob vor den Zeichen ein IL2CPP-String-Kopf mit passender Länge steht.</summary>

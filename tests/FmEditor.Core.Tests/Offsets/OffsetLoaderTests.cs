@@ -160,7 +160,7 @@ public class OffsetLoaderTests
         var config = OffsetLoader.Load(Path.Combine(AppContext.BaseDirectory, "offsets", "offsets_fm27.json"));
 
         Assert.Equal("Football Manager 27", config.Game);
-        Assert.False(config.Verified);
+        Assert.True(config.Verified);
         Assert.Contains("players", config.Collections.Keys);
         Assert.True(config.Structs["Player"].Fields.Count > 50);
     }

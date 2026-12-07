@@ -69,7 +69,8 @@ public static class Program
           zeiger <0xAdresse>                Stellen finden, die auf eine Adresse zeigen
           dump <0xAdresse> [Länge]          Bereich anzeigen und deuten (Zahlen, Pointer, Strings)
           spieler <Vorname> <Nachname>      Objekte finden, die auf beide Namen zeigen (Spieler-Struct + Feldabstand)
-          pruefen                           Offset-Datei anwenden: Spieler laden und Datenqualität bewerten
+          pruefen [Name]                    Offset-Datei anwenden: Spieler laden und Datenqualität bewerten;
+                                            mit Name: alle Werte der passenden Spieler ausgeben (Abgleich mit FMRTE)
 
         Beispiele:
           fmprobe spieler Florian Wirtz
@@ -222,6 +223,23 @@ public static class Program
         foreach (var reason in result.SkipReasons)
         {
             Console.WriteLine($"  übersprungen: {reason}");
+        }
+
+        if (options.Arguments.Count > 0)
+        {
+            var name = string.Join(' ', options.Arguments);
+            foreach (var p in result.Players.Where(p => p.DisplayName.Contains(name, StringComparison.CurrentCultureIgnoreCase)
+                                                        || $"{p.FirstName} {p.LastName}".Contains(name, StringComparison.CurrentCultureIgnoreCase))
+                         .Take(options.MaxHits))
+            {
+                Console.WriteLine();
+                Console.WriteLine($"# {p.DisplayName}  ID {p.Id}  @ 0x{p.Address:X}");
+                Console.WriteLine($"  Nation {p.Nationality ?? "?"}  geb. {p.DateOfBirth?.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) ?? "?"}  CA {p.CurrentAbility}  PA {p.PotentialAbility}");
+                foreach (var group in p.Attributes.GroupBy(a => a.Group))
+                {
+                    Console.WriteLine($"  {group.Key}: " + string.Join(", ", group.Select(a => $"{a.Label} {a.DisplayValue} ({a.RawValue})")));
+                }
+            }
         }
 
         Console.WriteLine();

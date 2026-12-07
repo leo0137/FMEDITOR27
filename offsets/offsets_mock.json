@@ -1,0 +1,735 @@
+{
+  "schemaVersion": 1,
+  "game": "Football Manager 27",
+  "gameVersion": "UNVERIFIED-PLACEHOLDER",
+  "verified": false,
+  "notes": "Platzhalter-Layout fuer die Entwicklung mit dem MockMemoryProvider. Offsets, Pointer-Ketten und Typen sind NICHT gegen ein echtes FM27 gemessen und muessen nach jedem Patch neu ermittelt werden.",
+  "process": {
+    "names": [
+      "fm",
+      "fm27",
+      "FootballManager27"
+    ],
+    "mainModule": "fm.exe"
+  },
+  "strings": {
+    "encoding": "il2cppString",
+    "maxLength": 256
+  },
+  "roots": {
+    "playerList": {
+      "module": "fm.exe",
+      "baseOffset": "0x2A4F1B8",
+      "offsets": [
+        "0x18",
+        "0x0"
+      ]
+    },
+    "clubList": {
+      "module": "fm.exe",
+      "baseOffset": "0x2A4F1C0",
+      "offsets": [
+        "0x0"
+      ]
+    },
+    "nationList": {
+      "module": "fm.exe",
+      "baseOffset": "0x2A4F1C8",
+      "offsets": [
+        "0x0"
+      ]
+    }
+  },
+  "collections": {
+    "players": {
+      "root": "playerList",
+      "struct": "Player",
+      "itemsPointerOffset": "0x10",
+      "countOffset": "0x18",
+      "firstElementOffset": "0x20",
+      "elements": "pointer"
+    },
+    "clubs": {
+      "root": "clubList",
+      "struct": "Club",
+      "itemsPointerOffset": "0x10",
+      "countOffset": "0x18",
+      "firstElementOffset": "0x20",
+      "elements": "pointer"
+    },
+    "nations": {
+      "root": "nationList",
+      "struct": "Nation",
+      "itemsPointerOffset": "0x10",
+      "countOffset": "0x18",
+      "firstElementOffset": "0x20",
+      "elements": "pointer"
+    }
+  },
+  "structs": {
+    "Nation": {
+      "size": "0x40",
+      "fields": {
+        "id": {
+          "offset": "0x10",
+          "type": "int32"
+        },
+        "name": {
+          "offset": "0x18",
+          "type": "string",
+          "label": "Name"
+        },
+        "shortName": {
+          "offset": "0x20",
+          "type": "string",
+          "label": "Kürzel"
+        }
+      }
+    },
+    "Club": {
+      "size": "0x80",
+      "fields": {
+        "id": {
+          "offset": "0x10",
+          "type": "int32"
+        },
+        "name": {
+          "offset": "0x18",
+          "type": "string",
+          "label": "Name"
+        },
+        "shortName": {
+          "offset": "0x20",
+          "type": "string",
+          "label": "Kurzname"
+        },
+        "nation": {
+          "offset": "0x28",
+          "type": "pointer",
+          "struct": "Nation",
+          "label": "Land"
+        },
+        "balance": {
+          "offset": "0x30",
+          "type": "int64",
+          "label": "Kontostand"
+        },
+        "transferBudget": {
+          "offset": "0x38",
+          "type": "int64",
+          "min": 0,
+          "label": "Transferbudget"
+        },
+        "wageBudget": {
+          "offset": "0x40",
+          "type": "int64",
+          "min": 0,
+          "label": "Gehaltsbudget"
+        },
+        "reputation": {
+          "offset": "0x48",
+          "type": "int16",
+          "min": 0,
+          "max": 10000,
+          "label": "Reputation"
+        }
+      }
+    },
+    "Player": {
+      "size": "0x100",
+      "fields": {
+        "id": {
+          "offset": "0x10",
+          "type": "int32"
+        },
+        "firstName": {
+          "offset": "0x18",
+          "type": "string",
+          "label": "Vorname"
+        },
+        "lastName": {
+          "offset": "0x20",
+          "type": "string",
+          "label": "Nachname"
+        },
+        "commonName": {
+          "offset": "0x28",
+          "type": "string",
+          "label": "Rufname"
+        },
+        "dateOfBirth": {
+          "offset": "0x30",
+          "type": "date",
+          "label": "Geburtsdatum"
+        },
+        "nation": {
+          "offset": "0x38",
+          "type": "pointer",
+          "struct": "Nation",
+          "label": "Nationalität"
+        },
+        "club": {
+          "offset": "0x40",
+          "type": "pointer",
+          "struct": "Club",
+          "label": "Verein"
+        },
+        "currentAbility": {
+          "offset": "0x48",
+          "type": "int16",
+          "min": 1,
+          "max": 200,
+          "label": "Current Ability"
+        },
+        "potentialAbility": {
+          "offset": "0x4A",
+          "type": "int16",
+          "min": 1,
+          "max": 200,
+          "label": "Potential Ability"
+        },
+        "condition": {
+          "offset": "0x4C",
+          "type": "uint16",
+          "min": 0,
+          "max": 10000,
+          "label": "Fitness"
+        },
+        "morale": {
+          "offset": "0x4E",
+          "type": "uint8",
+          "min": 0,
+          "max": 100,
+          "label": "Moral"
+        },
+        "corners": {
+          "offset": "0x60",
+          "type": "uint8",
+          "group": "technical",
+          "label": "Ecken",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "crossing": {
+          "offset": "0x61",
+          "type": "uint8",
+          "group": "technical",
+          "label": "Flanken",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "dribbling": {
+          "offset": "0x62",
+          "type": "uint8",
+          "group": "technical",
+          "label": "Dribbling",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "finishing": {
+          "offset": "0x63",
+          "type": "uint8",
+          "group": "technical",
+          "label": "Abschluss",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "firstTouch": {
+          "offset": "0x64",
+          "type": "uint8",
+          "group": "technical",
+          "label": "Ballannahme",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "freeKicks": {
+          "offset": "0x65",
+          "type": "uint8",
+          "group": "technical",
+          "label": "Freistöße",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "heading": {
+          "offset": "0x66",
+          "type": "uint8",
+          "group": "technical",
+          "label": "Kopfball",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "longShots": {
+          "offset": "0x67",
+          "type": "uint8",
+          "group": "technical",
+          "label": "Distanzschüsse",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "longThrows": {
+          "offset": "0x68",
+          "type": "uint8",
+          "group": "technical",
+          "label": "Weite Einwürfe",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "marking": {
+          "offset": "0x69",
+          "type": "uint8",
+          "group": "technical",
+          "label": "Manndeckung",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "passing": {
+          "offset": "0x6A",
+          "type": "uint8",
+          "group": "technical",
+          "label": "Passen",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "penaltyTaking": {
+          "offset": "0x6B",
+          "type": "uint8",
+          "group": "technical",
+          "label": "Elfmeter",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "tackling": {
+          "offset": "0x6C",
+          "type": "uint8",
+          "group": "technical",
+          "label": "Zweikampf",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "technique": {
+          "offset": "0x6D",
+          "type": "uint8",
+          "group": "technical",
+          "label": "Technik",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "aggression": {
+          "offset": "0x6E",
+          "type": "uint8",
+          "group": "mental",
+          "label": "Aggressivität",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "anticipation": {
+          "offset": "0x6F",
+          "type": "uint8",
+          "group": "mental",
+          "label": "Antizipation",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "bravery": {
+          "offset": "0x70",
+          "type": "uint8",
+          "group": "mental",
+          "label": "Mut",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "composure": {
+          "offset": "0x71",
+          "type": "uint8",
+          "group": "mental",
+          "label": "Nervenstärke",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "concentration": {
+          "offset": "0x72",
+          "type": "uint8",
+          "group": "mental",
+          "label": "Konzentration",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "decisions": {
+          "offset": "0x73",
+          "type": "uint8",
+          "group": "mental",
+          "label": "Entscheidungen",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "determination": {
+          "offset": "0x74",
+          "type": "uint8",
+          "group": "mental",
+          "label": "Entschlossenheit",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "flair": {
+          "offset": "0x75",
+          "type": "uint8",
+          "group": "mental",
+          "label": "Kreativität",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "leadership": {
+          "offset": "0x76",
+          "type": "uint8",
+          "group": "mental",
+          "label": "Führungsqualität",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "offTheBall": {
+          "offset": "0x77",
+          "type": "uint8",
+          "group": "mental",
+          "label": "Ohne Ball",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "positioning": {
+          "offset": "0x78",
+          "type": "uint8",
+          "group": "mental",
+          "label": "Stellungsspiel",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "teamwork": {
+          "offset": "0x79",
+          "type": "uint8",
+          "group": "mental",
+          "label": "Teamwork",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "vision": {
+          "offset": "0x7A",
+          "type": "uint8",
+          "group": "mental",
+          "label": "Übersicht",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "workRate": {
+          "offset": "0x7B",
+          "type": "uint8",
+          "group": "mental",
+          "label": "Einsatzfreude",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "acceleration": {
+          "offset": "0x7C",
+          "type": "uint8",
+          "group": "physical",
+          "label": "Antritt",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "agility": {
+          "offset": "0x7D",
+          "type": "uint8",
+          "group": "physical",
+          "label": "Beweglichkeit",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "balance": {
+          "offset": "0x7E",
+          "type": "uint8",
+          "group": "physical",
+          "label": "Balance",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "jumpingReach": {
+          "offset": "0x7F",
+          "type": "uint8",
+          "group": "physical",
+          "label": "Sprungkraft",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "naturalFitness": {
+          "offset": "0x80",
+          "type": "uint8",
+          "group": "physical",
+          "label": "Grundfitness",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "pace": {
+          "offset": "0x81",
+          "type": "uint8",
+          "group": "physical",
+          "label": "Schnelligkeit",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "stamina": {
+          "offset": "0x82",
+          "type": "uint8",
+          "group": "physical",
+          "label": "Ausdauer",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "strength": {
+          "offset": "0x83",
+          "type": "uint8",
+          "group": "physical",
+          "label": "Kraft",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "aerialReach": {
+          "offset": "0x84",
+          "type": "uint8",
+          "group": "goalkeeping",
+          "label": "Strafraumbeherrschung (Luft)",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "commandOfArea": {
+          "offset": "0x85",
+          "type": "uint8",
+          "group": "goalkeeping",
+          "label": "Strafraumbeherrschung",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "communication": {
+          "offset": "0x86",
+          "type": "uint8",
+          "group": "goalkeeping",
+          "label": "Kommunikation",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "eccentricity": {
+          "offset": "0x87",
+          "type": "uint8",
+          "group": "goalkeeping",
+          "label": "Exzentrik",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "handling": {
+          "offset": "0x88",
+          "type": "uint8",
+          "group": "goalkeeping",
+          "label": "Fangsicherheit",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "kicking": {
+          "offset": "0x89",
+          "type": "uint8",
+          "group": "goalkeeping",
+          "label": "Abschlag",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "oneOnOnes": {
+          "offset": "0x8A",
+          "type": "uint8",
+          "group": "goalkeeping",
+          "label": "Eins gegen Eins",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "punching": {
+          "offset": "0x8B",
+          "type": "uint8",
+          "group": "goalkeeping",
+          "label": "Faustabwehr",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "reflexes": {
+          "offset": "0x8C",
+          "type": "uint8",
+          "group": "goalkeeping",
+          "label": "Reflexe",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "rushingOut": {
+          "offset": "0x8D",
+          "type": "uint8",
+          "group": "goalkeeping",
+          "label": "Herauslaufen",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "throwing": {
+          "offset": "0x8E",
+          "type": "uint8",
+          "group": "goalkeeping",
+          "label": "Abwurf",
+          "min": 1,
+          "max": 100,
+          "displayDivisor": 5
+        },
+        "consistency": {
+          "offset": "0x8F",
+          "type": "uint8",
+          "group": "hidden",
+          "label": "Konstanz",
+          "min": 1,
+          "max": 20
+        },
+        "dirtiness": {
+          "offset": "0x90",
+          "type": "uint8",
+          "group": "hidden",
+          "label": "Unfairness",
+          "min": 1,
+          "max": 20
+        },
+        "importantMatches": {
+          "offset": "0x91",
+          "type": "uint8",
+          "group": "hidden",
+          "label": "Wichtige Spiele",
+          "min": 1,
+          "max": 20
+        },
+        "injuryProneness": {
+          "offset": "0x92",
+          "type": "uint8",
+          "group": "hidden",
+          "label": "Verletzungsanfälligkeit",
+          "min": 1,
+          "max": 20
+        },
+        "versatility": {
+          "offset": "0x93",
+          "type": "uint8",
+          "group": "hidden",
+          "label": "Vielseitigkeit",
+          "min": 1,
+          "max": 20
+        },
+        "adaptability": {
+          "offset": "0x94",
+          "type": "uint8",
+          "group": "personality",
+          "label": "Anpassungsfähigkeit",
+          "min": 1,
+          "max": 20
+        },
+        "ambition": {
+          "offset": "0x95",
+          "type": "uint8",
+          "group": "personality",
+          "label": "Ehrgeiz",
+          "min": 1,
+          "max": 20
+        },
+        "loyalty": {
+          "offset": "0x96",
+          "type": "uint8",
+          "group": "personality",
+          "label": "Loyalität",
+          "min": 1,
+          "max": 20
+        },
+        "pressure": {
+          "offset": "0x97",
+          "type": "uint8",
+          "group": "personality",
+          "label": "Belastbarkeit",
+          "min": 1,
+          "max": 20
+        },
+        "professionalism": {
+          "offset": "0x98",
+          "type": "uint8",
+          "group": "personality",
+          "label": "Professionalität",
+          "min": 1,
+          "max": 20
+        },
+        "sportsmanship": {
+          "offset": "0x99",
+          "type": "uint8",
+          "group": "personality",
+          "label": "Sportsgeist",
+          "min": 1,
+          "max": 20
+        },
+        "temperament": {
+          "offset": "0x9A",
+          "type": "uint8",
+          "group": "personality",
+          "label": "Temperament",
+          "min": 1,
+          "max": 20
+        },
+        "controversy": {
+          "offset": "0x9B",
+          "type": "uint8",
+          "group": "personality",
+          "label": "Kontroversität",
+          "min": 1,
+          "max": 20
+        }
+      }
+    }
+  }
+}

@@ -74,6 +74,18 @@ Zahlen dürfen als JSON-Zahl oder als String (`"0x1A"`, `"-0x8"`) angegeben werd
 Der Loader sammelt **alle** Fehler (unbekannte Typen, Felder außerhalb der Struct-Größe, fehlende Referenzen,
 unbekannte Roots usw.) und meldet sie gemeinsam per `OffsetConfigException`.
 
+### Erweiterungen für das echte FM27-Layout
+
+FM27 hält seine Spieldaten nativ in `game_plugin.dll` (C++), nicht im Unity/IL2CPP-Teil. Dafür kennt die Offset-Datei:
+
+- `strings.encoding: "utf8LengthPrefixed"`: Feld zeigt auf ein int32-Längenfeld, danach UTF-8.
+- `indirection: 2` bei Strings: Feld zeigt auf einen Namensdatensatz, dessen Pointer auf den String zeigt (Vor-/Nachname).
+- `dayBase: 1` bei Datumsfeldern: FM27 zählt den Tag im Jahr ab 1; Jahr 1900 gilt als leer.
+- `endPointerOffset` bei Collections: Liste als Vektor (begin/end-Pointer) statt mit Zähler.
+- `variants` bei Structs: Objektart am vtable-Pointer erkennen (`module` + `vtableOffset`). Objekte ohne passende Variante
+  werden übersprungen (z. B. Personen ohne Spielerdaten). `bases` legt weitere Basisadressen fest, Felder mit `"base": "data"`
+  zählen ab dort (Spielerdaten liegen bei FM27 vor dem Personen-Objekt: −0x140 bzw. −0x238 je nach Klasse).
+
 ## Mock-Welt
 
 `testdata/mock_world.json` enthält lesbare Objekte (`objects.Nation`, `objects.Club`, `objects.Player`) mit Rohwerten.

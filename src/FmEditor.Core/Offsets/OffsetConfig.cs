@@ -89,6 +89,12 @@ public sealed record CollectionDefinition
     [JsonConverter(typeof(HexNumberConverter))]
     public long FirstElementOffset { get; init; }
     public ElementStorage Elements { get; init; } = ElementStorage.Pointer;
+    /// <summary>
+    /// Gesetzt bei Vektoren (begin/end-Pointer, z. B. std::vector): Ende-Pointer @ liste + endPointerOffset.
+    /// Anzahl = (end - begin) / 8; <see cref="CountOffset"/> wird dann ignoriert.
+    /// </summary>
+    [JsonConverter(typeof(NullableHexNumberConverter))]
+    public long? EndPointerOffset { get; init; }
     /// <summary>Schutz gegen Müll-Zähler.</summary>
     public int MaxCount { get; init; } = 1_000_000;
 }
@@ -99,6 +105,32 @@ public sealed record StructLayout
     [JsonConverter(typeof(HexNumberConverter))]
     public long Size { get; init; }
     public IReadOnlyDictionary<string, FieldDefinition> Fields { get; init; } = new Dictionary<string, FieldDefinition>();
+    /// <summary>
+    /// Optional: Varianten des Objekts, erkannt am vtable-Pointer. Ein Objekt ohne passende Variante gehört nicht zu diesem Struct
+    /// (z. B. Person ohne Spielerdaten). Varianten legen zusätzliche Basisadressen fest (<see cref="FieldDefinition.Base"/>).
+    /// </summary>
+    public IReadOnlyList<StructVariant> Variants { get; init; } = [];
+}
+
+/// <summary>
+/// Eine Objektvariante: passt, wenn <c>*(objekt + vtableFieldOffset) == modul + vtableOffset</c>.
+/// <see cref="Bases"/> legt benannte Basisadressen relativ zum Objekt fest (z. B. "data": -0x140).
+/// </summary>
+public sealed record StructVariant
+{
+    public string Name { get; init; } = "";
+    public string Module { get; init; } = "";
+    [JsonConverter(typeof(HexNumberConverter))]
+    public long VtableOffset { get; init; }
+    [JsonConverter(typeof(HexNumberConverter))]
+    public long VtableFieldOffset { get; init; }
+    public IReadOnlyDictionary<string, string> Bases { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>Abstand der Basis <paramref name="name"/> zum Objekt (Hex wie "-0x140" erlaubt).</summary>
+    public long BaseOffset(string name) =>
+        Bases.TryGetValue(name, out var text) && HexNumber.TryParse(text, out var value)
+            ? value
+            : throw new KeyNotFoundException($"Variante '{Name}' hat keine gültige Basis '{name}'.");
 }
 
 public enum FieldType
@@ -141,6 +173,12 @@ public sealed record FieldDefinition
     /// <summary>Attribut-Gruppe (technical, mental, physical, goalkeeping, hidden, personality).</summary>
     public string? Group { get; init; }
     public string? Label { get; init; }
+    /// <summary>Basisadresse, auf die sich <see cref="Offset"/> bezieht (Name aus den Varianten); null = Objektadresse.</summary>
+    public string? Base { get; init; }
+    /// <summary>Bei Strings: Anzahl Pointer bis zum String (2 = Feld zeigt auf einen Datensatz-Pointer, der auf den String zeigt).</summary>
+    public int Indirection { get; init; } = 1;
+    /// <summary>Bei Datumsfeldern: Zählung des Tags im Jahr (0 = ab 0, 1 = ab 1; FM27 nutzt 1).</summary>
+    public int DayBase { get; init; }
 
     /// <summary>Anzahl Bytes, die das Feld im Struct belegt.</summary>
     public int ByteSize => Type switch
