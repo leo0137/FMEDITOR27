@@ -23,7 +23,7 @@ cd fmeditor27
 git checkout claude/project-thread-y73mo4
 dotnet build FmEditor.slnx -c Release
 dotnet test --solution FmEditor.slnx -c Release
-.\build.ps1            # veröffentlicht App und fmprobe nach .\publish
+.\build.ps1 -Publish   # erzeugt artifacts\win-x64\FMEDITOR27.exe und fmprobe.exe
 ```
 
 Die App heißt `FMEDITOR27.exe`. „Mit FM27 verbinden“ öffnet den Prozess nur lesend; Schreiben erst nach „Schreiben aktivieren“.
