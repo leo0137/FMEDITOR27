@@ -362,6 +362,7 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
 
     private bool Apply(string label, Func<MemoryEdit?> write, bool report = true)
     {
+        using var owner = _session.Context(_row.Name);
         try
         {
             write();

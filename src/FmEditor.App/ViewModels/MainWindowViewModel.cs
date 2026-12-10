@@ -25,7 +25,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private PlayerParser? _parser;
     private MemoryEditSession? _session;
     private StagedMemoryProvider? _staged;
-    private int _historyAtSave;
     private int? _liveProcessId;
     private List<PlayerRow> _allPlayers = [];
     private IReadOnlyList<ClubSummary> _allClubs = [];
@@ -48,6 +47,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public MainWindowViewModel(string baseDirectory)
     {
         _baseDirectory = baseDirectory;
+        History = new HistoryViewModel(results =>
+        {
+            ReloadRowsTouchedBy(results);
+            ReloadDetails();
+        });
         _ = LoadGraphicsAsync();
     }
 
@@ -79,6 +83,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial string SearchText { get; set; } = "";
+
+    /// <summary>Änderungsverlauf (eigenes Fenster).</summary>
+    public HistoryViewModel History { get; }
 
     /// <summary>Scout-Suche (Reiter "Scout").</summary>
     public ScoutViewModel Scout { get; } = new();
@@ -274,7 +281,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         var result = _staged.Save();
         if (result.Failed == 0)
         {
-            _historyAtSave = _session.History.Count;
+            _session.MarkSaved();
         }
 
         ReloadDetails();
@@ -295,7 +302,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         var touched = _staged.PendingAddresses;
         var count = _staged.PendingCount;
         _staged.Discard();
-        _session.TruncateHistory(Math.Min(_historyAtSave, _session.History.Count));
+        _session.DiscardPending();
         ReloadRowsAt(touched);
         ReloadDetails();
         StatusText = $"{count} ungespeicherte Änderung(en) verworfen.";
@@ -636,12 +643,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _memory = memory;
         _staged = new StagedMemoryProvider(memory);
         _staged.PendingChanged += (_, _) => PendingCount = _staged.PendingCount;
-        _historyAtSave = 0;
         PendingCount = 0;
         _game = new GameMemory(_staged, config);
         _parser = new PlayerParser(config);
         _session = new MemoryEditSession(_game);
         _session.Changed += (_, _) => ChangeCount = _session.History.Count;
+        History.SetSession(_session);
         ChangeCount = 0;
         SetWriteModeSilently(false);
     }

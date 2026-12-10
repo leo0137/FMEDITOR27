@@ -67,6 +67,7 @@
         <TextBlock VerticalAlignment="Center" Text="{Binding PendingText}" Foreground="{DynamicResource FmWarningTextBrush}" IsVisible="{Binding HasPending}" />
         <Border Width="1" Background="{DynamicResource FmControlBorderBrush}" Margin="6,4" />
         <Button Content="Rückgängig" Command="{Binding UndoCommand}" />
+        <Button Content="Verlauf" Click="OnOpenHistory" ToolTip.Tip="Alle Änderungen dieser Sitzung mit alt → neu, einzeln rückgängig machen." />
         <Button Content="Alles zurücksetzen" Command="{Binding UndoAllCommand}" />
         <TextBlock VerticalAlignment="Center" Opacity="0.75"
                    Text="{Binding ChangeCount, StringFormat='{}{0} Änderung(en) in dieser Sitzung'}" />

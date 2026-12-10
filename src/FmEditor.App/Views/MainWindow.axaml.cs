@@ -10,6 +10,7 @@ public partial class MainWindow : Window
 {
     private readonly Dictionary<PlayerDetailViewModel, PlayerWindow> _playerWindows = [];
     private readonly Dictionary<SquadViewModel, SquadWindow> _squadWindows = [];
+    private HistoryWindow? _historyWindow;
     private MainWindowViewModel? _subscribed;
 
     public MainWindow() => InitializeComponent();
@@ -44,6 +45,8 @@ public partial class MainWindow : Window
         {
             window.Close();
         }
+
+        _historyWindow?.Close();
 
         base.OnClosed(e);
     }
@@ -108,6 +111,24 @@ public partial class MainWindow : Window
         {
             ShowSquadWindow(row.Player.ClubId, () => ViewModel?.OpenSquad(row));
         }
+    }
+
+    private void OnOpenHistory(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is null)
+        {
+            return;
+        }
+
+        if (_historyWindow is not null)
+        {
+            _historyWindow.Activate();
+            return;
+        }
+
+        _historyWindow = new HistoryWindow { DataContext = ViewModel.History };
+        _historyWindow.Closed += (_, _) => _historyWindow = null;
+        _historyWindow.Show(this);
     }
 
     private void OnScoutGridKeyDown(object? sender, KeyEventArgs e)
