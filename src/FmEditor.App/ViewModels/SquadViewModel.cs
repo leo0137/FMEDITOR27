@@ -34,7 +34,7 @@ public sealed partial class SquadViewModel : ObservableObject
     public string ClubName { get; }
     public int ClubId { get; }
     public IReadOnlyList<PlayerRow> Players { get; }
-    public string Title => $"Kader {ClubName} – FMEDITOR27";
+    public string Title => $"{ClubName} – FMEDITOR27";
 
     /// <summary>In der Tabelle markierte Spieler (setzt das Fenster).</summary>
     public IReadOnlyList<PlayerRow> SelectedPlayers { get; set; } = [];

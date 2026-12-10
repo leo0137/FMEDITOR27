@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using FmEditor.App.ViewModels;
+using FmEditor.Core.Clubs;
 
 namespace FmEditor.App.Views;
 
@@ -103,19 +104,43 @@ public partial class MainWindow : Window
 
     private void OnOpenSquadWindow(object? sender, RoutedEventArgs e)
     {
-        if (ViewModel?.SelectedPlayer is not { } row)
+        if (ViewModel?.SelectedPlayer is { } row)
         {
-            return;
+            ShowSquadWindow(row.Player.ClubId, () => ViewModel?.OpenSquad(row));
         }
+    }
 
-        var existing = _squadWindows.FirstOrDefault(p => p.Key.ClubId == row.Player.ClubId).Value;
+    private void OnClubDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source is Control { DataContext: ClubSummary club })
+        {
+            OpenClubWindow(club);
+        }
+    }
+
+    private void OnClubGridKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && ViewModel?.SelectedClub is { } club)
+        {
+            OpenClubWindow(club);
+            e.Handled = true;
+        }
+    }
+
+    private void OpenClubWindow(ClubSummary club) =>
+        ShowSquadWindow(club.Id, () => ViewModel?.OpenSquad(club.Id, club.Name));
+
+    /// <summary>Vereinsfenster öffnen oder, wenn schon offen, nach vorn holen.</summary>
+    private void ShowSquadWindow(int? clubId, Func<SquadViewModel?> open)
+    {
+        var existing = _squadWindows.FirstOrDefault(p => p.Key.ClubId == clubId).Value;
         if (existing is not null)
         {
             existing.Activate();
             return;
         }
 
-        if (ViewModel.OpenSquad(row) is not { } squad)
+        if (open() is not { } squad)
         {
             return;
         }

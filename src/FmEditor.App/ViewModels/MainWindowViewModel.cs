@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FmEditor.Core.Clubs;
 using FmEditor.Core.Editing;
 using FmEditor.Core.Graphics;
 using FmEditor.Core.Loading;
@@ -25,6 +26,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private MemoryEditSession? _session;
     private int? _liveProcessId;
     private List<PlayerRow> _allPlayers = [];
+    private IReadOnlyList<ClubSummary> _allClubs = [];
     private bool _suppressWriteToggle;
     private CancellationTokenSource? _searchDelay;
     private DataQualityVerdict _quality = DataQualityVerdict.Empty;
@@ -75,6 +77,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial string SearchText { get; set; } = "";
+
+    /// <summary>Gefilterte Vereine (Reiter "Vereine").</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<ClubSummary> Clubs { get; set; } = [];
+
+    [ObservableProperty]
+    public partial string ClubSearchText { get; set; } = "";
+
+    [ObservableProperty]
+    public partial ClubSummary? SelectedClub { get; set; }
 
     [ObservableProperty]
     public partial PlayerRow? SelectedPlayer { get; set; }
@@ -192,6 +204,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             }
 
             ApplyFilter();
+            RebuildClubs();
             ReloadDetails();
             SetQuality(result.Quality);
             StatusText = $"{_allPlayers.Count} Spieler neu gelesen: {merge.Added.Count} neu, {merge.Removed.Count} entfernt."
@@ -262,14 +275,22 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>Kaderfenster für den Verein des Spielers. null, wenn der Spieler vereinslos ist.</summary>
     public SquadViewModel? OpenSquad(PlayerRow row)
     {
-        var squad = CreateSquad(row.Player.ClubId, row.Player.ClubName);
+        if (row.Player.ClubId is null)
+        {
+            StatusText = $"{row.Name} ist vereinslos – kein Kader.";
+            return null;
+        }
+
+        return OpenSquad(row.Player.ClubId.Value, row.Player.ClubName);
+    }
+
+    /// <summary>Vereinsfenster (Kader mit Massenaktionen) für einen Verein aus dem Reiter "Vereine".</summary>
+    public SquadViewModel? OpenSquad(int clubId, string? clubName)
+    {
+        var squad = CreateSquad(clubId, clubName);
         if (squad is not null)
         {
             _openSquads.Add(squad);
-        }
-        else
-        {
-            StatusText = $"{row.Name} ist vereinslos – kein Kader.";
         }
 
         return squad;
@@ -304,6 +325,25 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private bool CanUndo() => IsWriteMode && ChangeCount > 0;
 
     partial void OnSearchTextChanged(string value) => _ = ApplyFilterDelayedAsync();
+
+    partial void OnClubSearchTextChanged(string value) => ApplyClubFilter();
+
+    /// <summary>Vereinsliste aus den aktuell geladenen Spielern neu aufbauen.</summary>
+    private void RebuildClubs()
+    {
+        _allClubs = ClubSummary.FromPlayers(_allPlayers.Select(r => r.Player));
+        ApplyClubFilter();
+    }
+
+    private void ApplyClubFilter()
+    {
+        var search = ClubSearchText.Trim();
+        Clubs = search.Length == 0 ? _allClubs : [.. _allClubs.Where(c => c.Matches(search))];
+        if (SelectedClub is { } selected && !Clubs.Contains(selected))
+        {
+            SelectedClub = null;
+        }
+    }
 
     partial void OnSelectedPlayerChanged(PlayerRow? value)
     {
@@ -507,6 +547,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             _allPlayers = result.Players.Select(p => new PlayerRow(p, today)).OrderByDescending(r => r.CurrentAbility).ToList();
             SelectedPlayer = null;
             ApplyFilter();
+            RebuildClubs();
 
             SetQuality(result.Quality);
             StatusText = $"{result.Players.Count} Spieler in {result.Duration.TotalSeconds:0.0} s geladen."
