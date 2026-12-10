@@ -78,6 +78,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial string SearchText { get; set; } = "";
 
+    /// <summary>Scout-Suche (Reiter "Scout").</summary>
+    public ScoutViewModel Scout { get; } = new();
+
     /// <summary>Gefilterte Vereine (Reiter "Vereine").</summary>
     [ObservableProperty]
     public partial IReadOnlyList<ClubSummary> Clubs { get; set; } = [];
@@ -333,6 +336,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         _allClubs = ClubSummary.FromPlayers(_allPlayers.Select(r => r.Player));
         ApplyClubFilter();
+        Scout.SetPlayers(_allPlayers, DateOnly.FromDateTime(DateTime.Today));
     }
 
     private void ApplyClubFilter()

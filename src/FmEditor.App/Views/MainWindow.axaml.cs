@@ -110,6 +110,15 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnScoutGridKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && ViewModel?.Scout.SelectedResult is { } row)
+        {
+            OpenPlayerWindow(row);
+            e.Handled = true;
+        }
+    }
+
     private void OnClubDoubleTapped(object? sender, TappedEventArgs e)
     {
         if (e.Source is Control { DataContext: ClubSummary club })
