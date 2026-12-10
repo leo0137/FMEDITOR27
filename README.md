@@ -29,7 +29,8 @@ Voraussetzung: [.NET 10 SDK](https://dotnet.microsoft.com/download) (Windows, Li
 
 - Die App startet immer im **Nur-Lesen-Modus**. Live wird FM dabei ohne Schreibrechte geöffnet.
 - Der Schalter **„Schreiben aktivieren“** schaltet den Schreibmodus ein. Bei einer Live-Verbindung wird FM dafür mit Schreibrechten neu geöffnet.
-- Bearbeitbar sind CA, PA, Fitness, Moral, Geburtsdatum und alle Attribute (1–20). Jeder Wert wird vor dem Schreiben gegen
+- Bearbeitbar sind CA, PA, Fitness, Moral, Geburtsdatum, Reputation, Größe, Positionen, alle Attribute (1–20) und der Vertrag
+  (Gehalt pro Woche, Vertragsende, „+1 Jahr“/„−1 Jahr“ im Reiter „Vertrag“ des Spielerfensters). Jeder Wert wird vor dem Schreiben gegen
   Datentyp und `min`/`max` der Offset-Datei geprüft und nach dem Schreiben zur Kontrolle zurückgelesen.
 - Meldet die Datenprüfung beim Laden, dass die Offsets nicht passen, bleibt der Schreibmodus gesperrt.
 - Vor jeder Änderung werden die Originalbytes gesichert: **„Rückgängig“** nimmt die letzte Änderung zurück, **„Alles zurücksetzen“** alle.
