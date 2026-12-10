@@ -58,6 +58,43 @@
     <Setter Property="Padding" Value="14,0" />
   </Style>
 
+  <!-- Seitenleiste statt Reiter oben (Spielerfenster): schmale Liste links, Auswahl mit blauer Leiste -->
+  <Style Selector="TabControl.sidebar">
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <StackPanel Width="190" Spacing="2" Background="{DynamicResource FmHeaderBrush}" />
+      </ItemsPanelTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="TabControl.sidebar /template/ ItemsPresenter#PART_ItemsPresenter">
+    <Setter Property="Margin" Value="0" />
+  </Style>
+  <Style Selector="TabControl.sidebar TabItem">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="Normal" />
+    <Setter Property="MinHeight" Value="36" />
+    <Setter Property="Padding" Value="18,0,12,0" />
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource FmMutedTextBrush}" />
+  </Style>
+  <Style Selector="TabControl.sidebar TabItem:pointerover /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="#1C2330" />
+  </Style>
+  <Style Selector="TabControl.sidebar TabItem:selected /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="#1D3253" />
+  </Style>
+  <Style Selector="TabControl.sidebar TabItem:selected">
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TabControl.sidebar TabItem /template/ Border#PART_SelectedPipe">
+    <Setter Property="Background" Value="{DynamicResource FmAccentBrush}" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+
   <!-- Tabellen als Karte -->
   <Style Selector="DataGrid">
     <Setter Property="Background" Value="{DynamicResource FmCardBrush}" />

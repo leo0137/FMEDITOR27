@@ -163,7 +163,8 @@
       <TextBlock Text="{Binding Warnings}" Foreground="{DynamicResource FmWarningTextBrush}" TextWrapping="Wrap" />
     </Border>
 
-    <TabControl Padding="12">
+    <!-- Navigation als Seitenleiste links (wie FMRTE) statt großer Reiter oben -->
+    <TabControl Classes="sidebar" TabStripPlacement="Left" Padding="16,12">
       <TabItem Header="Attribute">
         <ScrollViewer>
           <ItemsControl ItemsSource="{Binding AttributeColumns}">
