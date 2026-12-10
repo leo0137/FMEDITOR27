@@ -214,6 +214,41 @@
         </ScrollViewer>
       </TabItem>
 
+      <TabItem Header="Presets">
+        <StackPanel Spacing="12" Margin="4" HorizontalAlignment="Left" MinWidth="420">
+          <Border Classes="card">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="section" Text="Spieler-Presets" />
+              <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                <Button Content="Inspire" Command="{Binding InspireCommand}" IsEnabled="{Binding CanEdit}" HorizontalAlignment="Stretch" />
+                <TextBlock Grid.Column="1" Text="Moral auf Maximum" VerticalAlignment="Center" Margin="10,0" Opacity="0.75" />
+                <Button Grid.Row="1" Content="Fit machen" Command="{Binding FitUpCommand}" IsEnabled="{Binding CanEdit}" HorizontalAlignment="Stretch" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="Kondition und Spielpraxis auf Maximum, Frische auf 0" VerticalAlignment="Center"
+                           Margin="10,0" Opacity="0.75" TextWrapping="Wrap" />
+                <Button Grid.Row="2" Content="Wunderkind" Command="{Binding MakeWonderkidCommand}" IsEnabled="{Binding CanEdit}" HorizontalAlignment="Stretch" />
+                <TextBlock Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Margin="10,0" Opacity="0.75" TextWrapping="Wrap"
+                           Text="PA 200; Entschlossenheit, Professionalität, Ehrgeiz, Beständigkeit, Wichtige Spiele 20; Verletzungsanfälligkeit 1" />
+              </Grid>
+            </StackPanel>
+          </Border>
+          <Border Classes="card">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="section" Text="Technik, Mental und Physis setzen auf" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="20" Command="{Binding SetAttributesCommand}" CommandParameter="20" IsEnabled="{Binding CanEdit}" Width="52" />
+                <Button Content="15" Command="{Binding SetAttributesCommand}" CommandParameter="15" IsEnabled="{Binding CanEdit}" Width="52" />
+                <Button Content="12" Command="{Binding SetAttributesCommand}" CommandParameter="12" IsEnabled="{Binding CanEdit}" Width="52" />
+                <Button Content="10" Command="{Binding SetAttributesCommand}" CommandParameter="10" IsEnabled="{Binding CanEdit}" Width="52" />
+                <Button Content="5" Command="{Binding SetAttributesCommand}" CommandParameter="5" IsEnabled="{Binding CanEdit}" Width="52" />
+                <Button Content="1" Command="{Binding SetAttributesCommand}" CommandParameter="1" IsEnabled="{Binding CanEdit}" Width="52" />
+              </StackPanel>
+              <TextBlock Opacity="0.6" FontSize="12" TextWrapping="Wrap"
+                         Text="Persönlichkeit und versteckte Werte bleiben unverändert. Bei Torhütern werden auch die Torwartwerte gesetzt. Jeder Wert lässt sich mit „Rückgängig“ einzeln zurücknehmen, „Alles zurücksetzen“ nimmt das ganze Preset zurück." />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </TabItem>
+
       <TabItem Header="Vertrag" IsVisible="{Binding HasContract}">
         <Border Classes="card" HorizontalAlignment="Left" MinWidth="420" Margin="4">
           <StackPanel Spacing="6">
