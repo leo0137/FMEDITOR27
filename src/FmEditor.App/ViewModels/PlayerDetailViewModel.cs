@@ -68,6 +68,7 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
 
         // Wie im Spiel: Torwartwerte nur bei Torhütern neben Technik/Mental/Physis, sonst unter "Weitere".
         var isKeeper = Positions.Count == 0 || (Positions["GK"]?.Value.Value ?? 0) >= 10;
+        IsKeeper = isKeeper;
         string[] columns = isKeeper ? ["technical", "mental", "physical", "goalkeeping"] : ["technical", "mental", "physical"];
         string[] others = isKeeper ? ["personality", "hidden"] : ["personality", "hidden", "goalkeeping"];
         AttributeColumns = [.. columns.Where(byGroup.ContainsKey).Select(k => byGroup[k])];
@@ -132,6 +133,9 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
     public IReadOnlyList<EditableGroup> OtherGroups { get; }
 
     public PositionMap Positions { get; }
+
+    /// <summary>Torhüter (oder keine Positionsdaten): Presets setzen dann auch die Torwartwerte.</summary>
+    public bool IsKeeper { get; }
     public bool HasPositions => Positions.Count > 0;
 
     public string Title => $"{_row.Name} – FMEDITOR27";
@@ -274,6 +278,46 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
         }
     }
 
+    [RelayCommand]
+    private void Inspire() => ApplyPreset(() => PlayerPresets.Inspire(_session, _view));
+
+    [RelayCommand]
+    private void FitUp() => ApplyPreset(() => PlayerPresets.FitUp(_session, _view));
+
+    [RelayCommand]
+    private void MakeWonderkid() => ApplyPreset(() => PlayerPresets.MakeWonderkid(_session, _view));
+
+    /// <summary>Technik/Mental/Physis (bei Torhütern auch Torwart) auf den Wert aus dem Knopf setzen.</summary>
+    [RelayCommand]
+    private void SetAttributes(string value)
+    {
+        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var target))
+        {
+            ApplyPreset(() => PlayerPresets.SetPlayingAttributes(_session, _view, target, IsKeeper));
+        }
+    }
+
+    /// <summary>Preset ausführen, danach alle Werte im Fenster neu lesen.</summary>
+    private void ApplyPreset(Func<PresetResult> preset)
+    {
+        PresetResult? result = null;
+        if (Apply("Preset", () =>
+            {
+                result = preset();
+                return null;
+            }, report: false))
+        {
+            Reload();
+            _report(result!.ChangedFields == 0
+                ? $"{_row.Name}: {result.Name} – nichts zu ändern."
+                : $"{_row.Name}: {result.Name} – {result.ChangedFields} Werte geändert.");
+        }
+        else
+        {
+            Reload(); // ein Teil des Presets kann schon geschrieben sein
+        }
+    }
+
     private void SetContractEndSilently(DateOnly? date)
     {
         _suppressContractEnd = true;
@@ -316,7 +360,7 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
         return ok;
     }
 
-    private bool Apply(string label, Func<MemoryEdit?> write)
+    private bool Apply(string label, Func<MemoryEdit?> write, bool report = true)
     {
         try
         {
@@ -324,7 +368,11 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
             _row.Update(_parser.Parse(_view));
             UpdateWarnings();
             OnPropertyChanged(nameof(ContractText));
-            _report($"{_row.Name}: {label} geändert.");
+            if (report)
+            {
+                _report($"{_row.Name}: {label} geändert.");
+            }
+
             return true;
         }
         catch (Exception ex) when (ex is EditValidationException or WriteProtectedException or FmEditor.Core.Memory.MemoryAccessException)
