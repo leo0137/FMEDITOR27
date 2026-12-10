@@ -1,0 +1,153 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Modernes Design: gilt für alle Fenster. Farben stehen in Colors.axaml. -->
+
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{DynamicResource FmWindowBrush}" />
+  </Style>
+
+  <!-- Knöpfe: abgerundet, etwas mehr Luft -->
+  <Style Selector="Button">
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="14,6" />
+    <Setter Property="Background" Value="{DynamicResource FmControlBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FmControlBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <!-- Hauptaktion in Akzentblau -->
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{DynamicResource FmAccentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FmAccentBrush}" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#4A8DF7" />
+    <Setter Property="BorderBrush" Value="#4A8DF7" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <!-- Speichern in Grün -->
+  <Style Selector="Button.success">
+    <Setter Property="Background" Value="{DynamicResource FmSuccessBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FmSuccessBrush}" />
+    <Setter Property="Foreground" Value="White" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.success:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#27A35C" />
+    <Setter Property="BorderBrush" Value="#27A35C" />
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter, Button.success:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+
+  <!-- Eingabefelder -->
+  <Style Selector="TextBox">
+    <Setter Property="Background" Value="{DynamicResource FmWindowBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FmControlBorderBrush}" />
+  </Style>
+  <Style Selector="TextBox.search">
+    <Setter Property="Padding" Value="12,7" />
+    <Setter Property="CornerRadius" Value="8" />
+  </Style>
+
+  <!-- Reiter -->
+  <Style Selector="TabItem">
+    <Setter Property="MinHeight" Value="38" />
+    <Setter Property="Padding" Value="14,0" />
+  </Style>
+
+  <!-- Tabellen als Karte -->
+  <Style Selector="DataGrid">
+    <Setter Property="Background" Value="{DynamicResource FmCardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FmCardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="ClipToBounds" Value="True" />
+    <Setter Property="RowHeight" Value="34" />
+  </Style>
+  <Style Selector="DataGridColumnHeader">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="MinHeight" Value="36" />
+  </Style>
+
+  <!-- Karten und Abschnittsüberschriften (Spieler- und Vereinsfenster) -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource FmCardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FmCardBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="Padding" Value="14" />
+  </Style>
+  <Style Selector="TextBlock.section">
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="Foreground" Value="{DynamicResource FmAccentTextBrush}" />
+    <Setter Property="Margin" Value="0,0,0,8" />
+  </Style>
+
+  <!-- Kopfzeile mit blauer Akzentleiste -->
+  <Style Selector="Border.header">
+    <Setter Property="Background" Value="{DynamicResource FmHeaderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FmAccentBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,3" />
+  </Style>
+  <Style Selector="Border.statusbar">
+    <Setter Property="Background" Value="{DynamicResource FmHeaderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FmLineBrush}" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="Padding" Value="14,6" />
+  </Style>
+  <Style Selector="Border.statusbar TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource FmMutedTextBrush}" />
+  </Style>
+
+  <!-- Abzeichen (Pillen) -->
+  <Style Selector="Border.badge">
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.badge TextBlock">
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+  <Style Selector="Border.badge.read">
+    <Setter Property="Background" Value="{DynamicResource FmReadBadgeBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FmReadBadgeBorderBrush}" />
+  </Style>
+  <Style Selector="Border.badge.read TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource FmReadBadgeTextBrush}" />
+  </Style>
+  <Style Selector="Border.badge.write">
+    <Setter Property="Background" Value="{DynamicResource FmWriteBadgeBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FmWriteBadgeBorderBrush}" />
+  </Style>
+  <Style Selector="Border.badge.write TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource FmWriteBadgeTextBrush}" />
+  </Style>
+  <Style Selector="Border.badge.dev">
+    <Setter Property="Background" Value="{DynamicResource FmDevBadgeBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FmDevBadgeTextBrush}" />
+  </Style>
+  <Style Selector="Border.badge.dev TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource FmDevBadgeTextBrush}" />
+  </Style>
+
+  <!-- Farbiges Wertkästchen in Tabellen (CA/PA) -->
+  <Style Selector="Border.tone">
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="MinWidth" Value="38" />
+    <Setter Property="Padding" Value="4,1" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="8,0" />
+  </Style>
+  <Style Selector="Border.tone TextBlock">
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+</Styles>

@@ -22,7 +22,7 @@ Voraussetzung: [.NET 10 SDK](https://dotnet.microsoft.com/download) (Windows, Li
 
 ```bash
 ./build.sh           # Linux/macOS: Restore, Build, Tests
-./build.sh run       # App mit Mock-Daten starten
+./build.sh run       # App im Entwicklermodus mit Mock-Daten starten
 ```
 
 ## Bearbeiten (Schreibmodus)
@@ -44,7 +44,7 @@ Der Reiter **„Vereine“** im Hauptfenster listet alle Vereine mit Spielern un
 Ø-CA, bester CA, Gehaltssumme; mit Suche). Doppelklick oder Enter öffnet das Vereinsfenster mit Kader und Massenaktionen
 (Inspire, Fit machen, Verträge ±1 Jahr – für alle oder die markierten Spieler).
 
-Beim Start lädt die App automatisch die Mock-Welt (`testdata/mock_world.json`: 264 fiktive Spieler, 12 Vereine).
+Im Alltag startet die App leer und wartet auf „Mit FM27 verbinden“. Der **Entwicklermodus** (Strg+Umschalt+D oder Startparameter `--dev`) blendet „Mock-Daten laden“ ein; mit `--dev` lädt die App beim Start gleich die Mock-Welt (`testdata/mock_world.json`: 264 fiktive Spieler, 12 Vereine).
 **„Mit FM27 verbinden“** (nur unter Windows) sucht den laufenden FM-Prozess (Steam, Epic, Game Pass) und liest ihn mit den
 Offsets aus `offsets/offsets_fm27.json`; „Mock-Daten laden“ nutzt `offsets/offsets_mock.json`.
 

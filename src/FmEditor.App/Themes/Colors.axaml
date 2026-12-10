@@ -1,0 +1,52 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Farbpalette des modernen Designs (dunkel, blaue Akzente). Alle Fenster holen ihre Farben von hier. -->
+  <Color x:Key="FmAccentColor">#2F7BF5</Color>
+  <SolidColorBrush x:Key="FmAccentBrush" Color="#2F7BF5" />
+  <SolidColorBrush x:Key="FmAccentTextBrush" Color="#4C93FF" />
+  <SolidColorBrush x:Key="FmWindowBrush" Color="#0F1217" />
+  <SolidColorBrush x:Key="FmHeaderBrush" Color="#161A21" />
+  <SolidColorBrush x:Key="FmToolbarBrush" Color="#131820" />
+  <SolidColorBrush x:Key="FmPanelBrush" Color="#141921" />
+  <SolidColorBrush x:Key="FmCardBrush" Color="#1A1F27" />
+  <SolidColorBrush x:Key="FmCardBorderBrush" Color="#252C38" />
+  <SolidColorBrush x:Key="FmLineBrush" Color="#222935" />
+  <SolidColorBrush x:Key="FmControlBrush" Color="#232A35" />
+  <SolidColorBrush x:Key="FmControlBorderBrush" Color="#2E3744" />
+  <SolidColorBrush x:Key="FmMutedTextBrush" Color="#8D97A6" />
+  <SolidColorBrush x:Key="FmPortraitBrush" Color="#232A35" />
+
+  <!-- Abzeichen Nur-Lesen / Schreibmodus / Entwicklermodus -->
+  <SolidColorBrush x:Key="FmReadBadgeBrush" Color="#1B3D2A" />
+  <SolidColorBrush x:Key="FmReadBadgeBorderBrush" Color="#2B6B47" />
+  <SolidColorBrush x:Key="FmReadBadgeTextBrush" Color="#5FD28E" />
+  <SolidColorBrush x:Key="FmWriteBadgeBrush" Color="#4A1E22" />
+  <SolidColorBrush x:Key="FmWriteBadgeBorderBrush" Color="#8C2F36" />
+  <SolidColorBrush x:Key="FmWriteBadgeTextBrush" Color="#FF8A8A" />
+  <SolidColorBrush x:Key="FmDevBadgeBrush" Color="#3D2A55" />
+  <SolidColorBrush x:Key="FmDevBadgeTextBrush" Color="#C9A6FF" />
+  <SolidColorBrush x:Key="FmSuccessBrush" Color="#1F8A4C" />
+  <SolidColorBrush x:Key="FmWarningBrush" Color="#3A2E12" />
+  <SolidColorBrush x:Key="FmWarningTextBrush" Color="#FFC069" />
+
+  <!-- Abgerundete Ecken für alle Fluent-Steuerelemente -->
+  <CornerRadius x:Key="ControlCornerRadius">7</CornerRadius>
+  <CornerRadius x:Key="OverlayCornerRadius">10</CornerRadius>
+
+  <!-- Reiter: kleinere, ruhigere Überschriften statt der großen Fluent-Schrift -->
+  <x:Double x:Key="TabItemHeaderFontSize">15</x:Double>
+  <FontWeight x:Key="TabItemHeaderThemeFontWeight">SemiBold</FontWeight>
+
+  <!-- Tabellen -->
+  <SolidColorBrush x:Key="DataGridColumnHeaderBackgroundBrush" Color="#1E2430" />
+  <SolidColorBrush x:Key="DataGridColumnHeaderForegroundBrush" Color="#8D97A6" />
+  <SolidColorBrush x:Key="DataGridColumnHeaderHoveredBackgroundBrush" Color="#252D3A" />
+  <SolidColorBrush x:Key="DataGridColumnHeaderPressedBackgroundBrush" Color="#2A3342" />
+  <SolidColorBrush x:Key="DataGridGridLinesBrush" Color="#222935" />
+  <SolidColorBrush x:Key="DataGridRowBackgroundBrush" Color="Transparent" />
+  <Color x:Key="DataGridRowHoveredBackgroundColor">#232B37</Color>
+  <SolidColorBrush x:Key="DataGridRowSelectedBackgroundBrush" Color="#2F7BF5" />
+  <SolidColorBrush x:Key="DataGridRowSelectedUnfocusedBackgroundBrush" Color="#2F7BF5" />
+  <SolidColorBrush x:Key="DataGridRowSelectedHoveredBackgroundBrush" Color="#2F7BF5" />
+  <SolidColorBrush x:Key="DataGridRowSelectedHoveredUnfocusedBackgroundBrush" Color="#2F7BF5" />
+</ResourceDictionary>

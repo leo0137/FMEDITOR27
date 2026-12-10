@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:FmEditor.App.ViewModels"
+        xmlns:conv="using:FmEditor.App.Converters"
         x:Class="FmEditor.App.Views.PlayerWindow"
         x:DataType="vm:PlayerDetailViewModel"
         Title="{Binding Title}"
@@ -42,15 +43,10 @@
     <Style Selector="NumericUpDown.wide">
       <Setter Property="Width" Value="76" />
     </Style>
-    <Style Selector="TextBlock.section">
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="#7FB3FF" />
-      <Setter Property="Margin" Value="0,0,0,6" />
-    </Style>
-    <Style Selector="Border.card">
-      <Setter Property="Background" Value="#1B1F25" />
+    <!-- Farbige Wertkästchen: Hintergrund/Schrift kommen aus ValueTone -->
+    <Style Selector="NumericUpDown.tone">
       <Setter Property="CornerRadius" Value="6" />
-      <Setter Property="Padding" Value="12" />
+      <Setter Property="BorderThickness" Value="0" />
     </Style>
   </Window.Styles>
 
@@ -66,9 +62,22 @@
                 <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,1">
                   <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                   <TextBlock Grid.Column="1" Text="{Binding Hint}" Opacity="0.4" FontSize="11" VerticalAlignment="Center" Margin="6,0" />
-                  <NumericUpDown Grid.Column="2" Classes="attr" Value="{Binding Value}"
+                  <NumericUpDown Grid.Column="2" Classes="attr tone" Value="{Binding Value}"
                                  Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
-                                 IsReadOnly="{Binding !$parent[Window].((vm:PlayerDetailViewModel)DataContext).CanEdit}" />
+                                 IsReadOnly="{Binding !$parent[Window].((vm:PlayerDetailViewModel)DataContext).CanEdit}">
+                    <NumericUpDown.Background>
+                      <MultiBinding Converter="{x:Static conv:ValueTone.BackgroundOfRange}">
+                        <Binding Path="Value" />
+                        <Binding Path="Maximum" />
+                      </MultiBinding>
+                    </NumericUpDown.Background>
+                    <NumericUpDown.Foreground>
+                      <MultiBinding Converter="{x:Static conv:ValueTone.ForegroundOfRange}">
+                        <Binding Path="Value" />
+                        <Binding Path="Maximum" />
+                      </MultiBinding>
+                    </NumericUpDown.Foreground>
+                  </NumericUpDown>
                 </Grid>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -92,10 +101,10 @@
 
   <DockPanel>
     <!-- Kopfzeile: bleibt immer sichtbar -->
-    <Border DockPanel.Dock="Top" Background="#1E2228" Padding="16,12">
+    <Border DockPanel.Dock="Top" Classes="header" Padding="16,12">
       <Grid ColumnDefinitions="Auto,*,Auto">
         <!-- Spielerbild aus dem Grafikpaket, sonst Initialen -->
-        <Border Width="84" Height="84" CornerRadius="6" Background="#2A3038" ClipToBounds="True" Margin="0,0,14,0"
+        <Border Width="84" Height="84" CornerRadius="12" Background="{DynamicResource FmPortraitBrush}" ClipToBounds="True" Margin="0,0,14,0"
                 VerticalAlignment="Center">
           <Panel>
             <TextBlock Text="{Binding Initials}" FontSize="28" FontWeight="Bold" Opacity="0.45"
@@ -120,25 +129,38 @@
               <DataTemplate x:DataType="vm:EditableValue">
                 <StackPanel Spacing="2">
                   <TextBlock Text="{Binding Label}" Opacity="0.7" FontSize="12" />
-                  <NumericUpDown Classes="attr wide" Value="{Binding Value}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
-                                 IsReadOnly="{Binding !$parent[Window].((vm:PlayerDetailViewModel)DataContext).CanEdit}" />
+                  <NumericUpDown Classes="attr wide tone" Value="{Binding Value}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
+                                 IsReadOnly="{Binding !$parent[Window].((vm:PlayerDetailViewModel)DataContext).CanEdit}">
+                    <NumericUpDown.Background>
+                      <MultiBinding Converter="{x:Static conv:ValueTone.BackgroundOfRange}">
+                        <Binding Path="Value" />
+                        <Binding Path="Maximum" />
+                      </MultiBinding>
+                    </NumericUpDown.Background>
+                    <NumericUpDown.Foreground>
+                      <MultiBinding Converter="{x:Static conv:ValueTone.ForegroundOfRange}">
+                        <Binding Path="Value" />
+                        <Binding Path="Maximum" />
+                      </MultiBinding>
+                    </NumericUpDown.Foreground>
+                  </NumericUpDown>
                 </StackPanel>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <Border CornerRadius="4" Padding="10,4" VerticalAlignment="Center" Background="#2E7D32" IsVisible="{Binding !CanEdit}">
-            <TextBlock Text="NUR LESEN" FontWeight="Bold" Foreground="White" />
+          <Border Classes="badge read" IsVisible="{Binding !CanEdit}">
+            <TextBlock Text="NUR LESEN" />
           </Border>
-          <Border CornerRadius="4" Padding="10,4" VerticalAlignment="Center" Background="#C62828" IsVisible="{Binding CanEdit}">
-            <TextBlock Text="SCHREIBMODUS" FontWeight="Bold" Foreground="White" />
+          <Border Classes="badge write" IsVisible="{Binding CanEdit}">
+            <TextBlock Text="SCHREIBMODUS" />
           </Border>
         </StackPanel>
       </Grid>
     </Border>
 
-    <Border DockPanel.Dock="Top" Background="#3A2E12" Padding="16,6"
+    <Border DockPanel.Dock="Top" Background="{DynamicResource FmWarningBrush}" Padding="16,6"
             IsVisible="{Binding Warnings, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-      <TextBlock Text="{Binding Warnings}" Foreground="#FFB74D" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding Warnings}" Foreground="{DynamicResource FmWarningTextBrush}" TextWrapping="Wrap" />
     </Border>
 
     <TabControl Padding="12">
@@ -159,7 +181,7 @@
 
       <TabItem Header="Positionen" IsVisible="{Binding HasPositions}">
         <ScrollViewer>
-          <Border Background="#1F3A24" CornerRadius="8" Padding="16" HorizontalAlignment="Center" Margin="0,8">
+          <Border Background="#1F3A24" CornerRadius="12" Padding="16" HorizontalAlignment="Center" Margin="0,8">
             <!-- Spielfeld von vorn (Sturm oben) nach hinten (Tor unten) -->
             <Grid ColumnDefinitions="Auto,Auto,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
               <ContentControl Grid.Row="0" Grid.Column="1" Content="{Binding Positions[ST]}" />
