@@ -227,6 +227,51 @@ public class Fm27LayoutTests
     }
 
     [Fact]
+    public void Contract_edits_write_wage_and_end_date_in_the_contract_object()
+    {
+        using var world = new World();
+        var game = new GameMemory(world.Memory, Config);
+        var session = new MemoryEditSession(game);
+        session.EnableWrites();
+        var view = game.View("Player", world.Thielmann);
+        var contract = world.Memory.Read<ulong>(world.Thielmann + 0xA8);
+
+        ContractEdits.SetWage(session, view, 25000);
+        ContractEdits.ExtendBy(session, view, 2);
+
+        var player = new PlayerParser(Config).Parse(view);
+        Assert.Equal(25000, player.Wage);
+        Assert.Equal(new DateOnly(2033, 6, 30), player.ContractEnd);
+        Assert.Equal(25000, world.Memory.Read<int>(contract + 0x20));
+        Assert.Equal((ushort)2033, world.Memory.Read<ushort>(contract + 0x4A));
+
+        ContractEdits.ExtendBy(session, view, -3);
+        Assert.Equal(new DateOnly(2030, 6, 30), new PlayerParser(Config).Parse(view).ContractEnd);
+
+        session.UndoAll();
+        Assert.Equal(18839, world.Memory.Read<int>(contract + 0x20));
+        Assert.Equal((ushort)2031, world.Memory.Read<ushort>(contract + 0x4A));
+    }
+
+    [Fact]
+    public void Contract_edits_refuse_players_without_contract_and_invalid_wages()
+    {
+        using var world = new World();
+        var game = new GameMemory(world.Memory, Config);
+        var session = new MemoryEditSession(game);
+        session.EnableWrites();
+        var view = game.View("Player", world.Thielmann);
+
+        Assert.Throws<EditValidationException>(() => ContractEdits.SetWage(session, view, -1));
+        world.Memory.Write(world.Thielmann + 0xA8, 0UL);
+
+        Assert.Null(ContractEdits.ContractOf(view));
+        Assert.Throws<EditValidationException>(() => ContractEdits.SetWage(session, view, 1000));
+        Assert.Throws<EditValidationException>(() => ContractEdits.ExtendBy(session, view, 1));
+        Assert.Empty(session.History);
+    }
+
+    [Fact]
     public void Empty_fm_date_reads_as_null()
     {
         var bytes = new byte[4];

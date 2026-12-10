@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using FmEditor.Core.Editing;
 using FmEditor.Core.Graphics;
 using FmEditor.Core.Offsets;
@@ -29,6 +30,7 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
     private readonly MemoryEditSession _session;
     private readonly Action<string> _report;
     private bool _suppressDate;
+    private bool _suppressContractEnd;
     private GraphicsIndex? _graphics;
     private int? _portraitKey;
     private int? _logoKey;
@@ -46,7 +48,12 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
 
         AbilityValues = RawValues(layout, "currentAbility", "potentialAbility");
         FitnessValues = RawValues(layout, "condition", "jadedness", "matchSharpness", "morale");
-        CoreValues = [.. AbilityValues, .. FitnessValues];
+        GeneralValues = RawValues(layout, "currentReputation", "homeReputation", "worldReputation", "height");
+        CoreValues = [.. AbilityValues, .. FitnessValues, .. GeneralValues];
+        WageValues = ContractEdits.ContractOf(_view) is { } contract && contract.HasField(ContractEdits.WageField)
+            ? [new EditableValue(ContractEdits.WageField, "Gehalt (£ pro Woche)", (int)contract.ReadInteger(ContractEdits.WageField),
+                0, ContractMax(contract), CommitWage)]
+            : [];
 
         var byGroup = row.Player.Attributes
             .GroupBy(a => a.Group)
@@ -69,6 +76,7 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
         _suppressDate = true;
         BirthDate = ToDateTime(row.Player.DateOfBirth);
         _suppressDate = false;
+        SetContractEndSilently(row.Player.ContractEnd);
         UpdateWarnings();
         UpdatePictures();
     }
@@ -98,6 +106,16 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
         UpdatePictures();
     }
     public bool HasBirthDate => _view.HasField("dateOfBirth");
+
+    /// <summary>Reputation und Größe (Reiter "Allgemein").</summary>
+    public IReadOnlyList<EditableValue> GeneralValues { get; }
+    public bool HasGeneral => HasBirthDate || GeneralValues.Count > 0;
+
+    /// <summary>Gehalt als Liste mit 0 oder 1 Eintrag (leer = kein Vertrag), damit das XAML dieselbe Vorlage nutzt.</summary>
+    public IReadOnlyList<EditableValue> WageValues { get; }
+
+    /// <summary>Der Spieler hat beim Öffnen einen Vertrag gehabt (Reiter "Vertrag").</summary>
+    public bool HasContract => WageValues.Count > 0 || ContractEnd is not null;
     /// <summary>Alle Einzelwerte (Fähigkeit + Fitness), für Neu-Lesen.</summary>
     public IReadOnlyList<EditableValue> CoreValues { get; }
     public IReadOnlyList<EditableValue> AbilityValues { get; }
@@ -138,6 +156,9 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
     public partial DateTime? BirthDate { get; set; }
 
     [ObservableProperty]
+    public partial DateTime? ContractEnd { get; set; }
+
+    [ObservableProperty]
     public partial string Warnings { get; set; } = "";
 
     /// <summary>Liest den Spieler neu aus dem Speicher und aktualisiert alle Werte (nach Undo oder Neu-Lesen).</summary>
@@ -149,6 +170,13 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
         {
             value.Reset((int)_view.ReadInteger(value.Field));
         }
+
+        foreach (var value in WageValues)
+        {
+            value.Reset(player.Wage ?? 0);
+        }
+
+        SetContractEndSilently(player.ContractEnd);
 
         var attributes = player.Attributes.ToDictionary(a => a.Key);
         foreach (var value in Groups.SelectMany(g => g.Values))
@@ -217,6 +245,52 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
         }
     }
 
+    partial void OnContractEndChanged(DateTime? value)
+    {
+        if (_suppressContractEnd || value is null)
+        {
+            return;
+        }
+
+        if (!Apply("Vertragsende", () => ContractEdits.SetEndDate(_session, _view, DateOnly.FromDateTime(value.Value))))
+        {
+            SetContractEndSilently(_row.Player.ContractEnd);
+        }
+    }
+
+    /// <summary>Vertrag um ein Jahr verlängern (+1) oder verkürzen (−1).</summary>
+    [RelayCommand]
+    private void ExtendContract(string years)
+    {
+        if (!int.TryParse(years, NumberStyles.Integer, CultureInfo.InvariantCulture, out var delta))
+        {
+            return;
+        }
+
+        var label = delta > 0 ? $"Vertrag +{delta} Jahr(e)" : $"Vertrag {delta} Jahr(e)";
+        if (Apply(label, () => ContractEdits.ExtendBy(_session, _view, delta)))
+        {
+            SetContractEndSilently(_row.Player.ContractEnd);
+        }
+    }
+
+    private void SetContractEndSilently(DateOnly? date)
+    {
+        _suppressContractEnd = true;
+        ContractEnd = ToDateTime(date);
+        _suppressContractEnd = false;
+    }
+
+    private static int ContractMax(StructView contract)
+    {
+        var field = contract.Field(ContractEdits.WageField);
+        var (_, typeMax) = FieldCodec.RangeOf(field.Type);
+        return (int)Math.Min(Math.Min(typeMax, field.Max ?? typeMax), int.MaxValue);
+    }
+
+    private bool CommitWage(EditableValue value, int newValue) =>
+        Apply(value.Label, () => ContractEdits.SetWage(_session, _view, newValue));
+
     private IReadOnlyList<EditableValue> RawValues(StructLayout layout, params string[] fields) =>
         [.. fields.Where(layout.Fields.ContainsKey).Select(f => RawEditable(layout.Fields[f]))];
 
@@ -249,6 +323,7 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
             write();
             _row.Update(_parser.Parse(_view));
             UpdateWarnings();
+            OnPropertyChanged(nameof(ContractText));
             _report($"{_row.Name}: {label} geändert.");
             return true;
         }
