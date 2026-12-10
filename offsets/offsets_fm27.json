@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "game": "Football Manager 27",
-  "gameVersion": "27.0.0 (Steam, game_plugin.dll 0x1849A000)",
+  "gameVersion": "27.2.0 (Steam, Build 2531741, game_plugin.dll 0x17FCC000)",
   "verified": true,
-  "notes": "Live gemessen am 2026-12-07 (nur lesend), gegen FMRTE geprüft. 'fmprobe pruefen': 125.666 Spieler gelesen, alle plausibel. Thielmann/Hübers: CA, PA, ID, Geburtsdatum, Nation, alle Attribute (Anzeige = raw/5), alle 14 FMRTE-Positionen, Spielpraxis/Frische/Kondition, Gehalt, Vertragsende und Verein wie FMRTE. Verein über Vertrag → Team → Verein (118.543 Spieler mit Vertrag, 0 Fehler). Libero (posSW) zeigt FMRTE nicht an. Torwart-Attribute und Füße aus der FM-Reihenfolge erschlossen. Moral D+0x124 per Vorher-Nachher-Test gefunden (Thielmann 12, Hübers 16).",
+  "notes": "27.2.0 (2026-12-10, nur lesend gemessen): baseOffset 0x58D8630, vtables 0x4EE5B68/0x5141D78, alle Feld-Offsets unverändert; pruefen: 127.541 Spieler plausibel, Mathys Tel (ID, CA/PA, Geburtsdatum, Attribute, Gehalt, Verein, Vertrag) wie FMRTE. Altes Layout 27.0.0 in offsets_fm27_27.0.0.json. Live gemessen am 2026-12-07 (nur lesend), gegen FMRTE geprüft. 'fmprobe pruefen': 125.666 Spieler gelesen, alle plausibel. Thielmann/Hübers: CA, PA, ID, Geburtsdatum, Nation, alle Attribute (Anzeige = raw/5), alle 14 FMRTE-Positionen, Spielpraxis/Frische/Kondition, Gehalt, Vertragsende und Verein wie FMRTE. Verein über Vertrag → Team → Verein (118.543 Spieler mit Vertrag, 0 Fehler). Libero (posSW) zeigt FMRTE nicht an. Torwart-Attribute und Füße aus der FM-Reihenfolge erschlossen. Moral D+0x124 per Vorher-Nachher-Test gefunden (Thielmann 12, Hübers 16).",
   "process": {
     "names": [
       "fm",
@@ -19,7 +19,7 @@
   "roots": {
     "personList": {
       "module": "game_plugin.dll",
-      "baseOffset": "0x587B820",
+      "baseOffset": "0x58D8630",
       "offsets": [
         "0x80",
         "0x0"
@@ -55,7 +55,7 @@
         {
           "name": "Spieler",
           "module": "game_plugin.dll",
-          "vtableOffset": "0x4E89908",
+          "vtableOffset": "0x4EE5B68",
           "vtableFieldOffset": "0x0",
           "bases": {
             "data": "-0x140"
@@ -64,7 +64,7 @@
         {
           "name": "Spieler mit Zusatzrolle",
           "module": "game_plugin.dll",
-          "vtableOffset": "0x50EB028",
+          "vtableOffset": "0x5141D78",
           "vtableFieldOffset": "0x0",
           "bases": {
             "data": "-0x238"

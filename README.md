@@ -4,7 +4,7 @@ Echtzeit-Editor für **Football Manager 27**: liest Spieler, Vereine und Natione
 des laufenden Spiels, macht sie durchsuchbar und soll sie (ab Phase 2) sicher bearbeiten können.
 Inspiriert von Echtzeit-Editoren wie FMRTE – ein unabhängiges Projekt ohne Verbindung zu Sports Interactive oder FMRTE.
 
-> **Status: Phase 2.5.** `offsets/offsets_fm27.json` enthält das **live gemessene und geprüfte** Layout von FM27 (Steam, 27.0.0):
+> **Status: Phase 2.5.** `offsets/offsets_fm27.json` enthält das **live gemessene und geprüfte** Layout von FM27 (Steam, 27.2.0; das alte 27.0.0-Layout liegt in `offsets_fm27_27.0.0.json`):
 > Personenliste, Namen, Geburtsdatum, CA/PA, alle Attribute, Persönlichkeit. `fmprobe pruefen` liest 125.666 Spieler, alle plausibel.
 > Noch nicht enthalten: Verein, Fitness, Moral. Die Mock-Welt nutzt das Platzhalter-Layout `offsets/offsets_mock.json`.
 
