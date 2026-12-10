@@ -1,22 +1,13 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:FmEditor.App.ViewModels"
+        xmlns:conv="using:FmEditor.App.Converters"
         x:Class="FmEditor.App.Views.SquadWindow"
         x:DataType="vm:SquadViewModel"
         Title="{Binding Title}"
         Width="1180" Height="720" MinWidth="860" MinHeight="480">
 
   <Window.Styles>
-    <Style Selector="TextBlock.section">
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="#7FB3FF" />
-      <Setter Property="Margin" Value="0,0,0,6" />
-    </Style>
-    <Style Selector="Border.card">
-      <Setter Property="Background" Value="#1B1F25" />
-      <Setter Property="CornerRadius" Value="6" />
-      <Setter Property="Padding" Value="12" />
-    </Style>
     <Style Selector="Border.card Button">
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -24,36 +15,52 @@
   </Window.Styles>
 
   <DockPanel>
-    <Border DockPanel.Dock="Top" Background="#1E2228" Padding="16,12">
+    <Border DockPanel.Dock="Top" Classes="header" Padding="16,12">
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel Spacing="2">
           <TextBlock Text="{Binding ClubName}" FontSize="22" FontWeight="Bold" />
           <TextBlock Text="{Binding Players.Count, StringFormat='{}{0} Spieler im Kader'}" Opacity="0.75" />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-          <Border CornerRadius="4" Padding="10,4" Background="#2E7D32" IsVisible="{Binding !CanEdit}">
-            <TextBlock Text="NUR LESEN" FontWeight="Bold" Foreground="White" />
+          <Border Classes="badge read" IsVisible="{Binding !CanEdit}">
+            <TextBlock Text="NUR LESEN" />
           </Border>
-          <Border CornerRadius="4" Padding="10,4" Background="#C62828" IsVisible="{Binding CanEdit}">
-            <TextBlock Text="SCHREIBMODUS" FontWeight="Bold" Foreground="White" />
+          <Border Classes="badge write" IsVisible="{Binding CanEdit}">
+            <TextBlock Text="SCHREIBMODUS" />
           </Border>
         </StackPanel>
       </Grid>
     </Border>
 
-    <Border DockPanel.Dock="Bottom" Background="#1E2228" Padding="12,4">
+    <Border DockPanel.Dock="Bottom" Classes="statusbar">
       <TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
     </Border>
 
-    <Grid ColumnDefinitions="*,260">
+    <Grid ColumnDefinitions="*,260" Margin="16,12,4,12">
       <DataGrid x:Name="SquadGrid" ItemsSource="{Binding Players}" SelectionMode="Extended" SelectionChanged="OnSelectionChanged"
                 IsReadOnly="True" CanUserSortColumns="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
         <DataGrid.Columns>
           <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" />
           <DataGridTextColumn Header="Nation" Binding="{Binding Nation}" Width="1.2*" />
           <DataGridTextColumn Header="Alter" Binding="{Binding Age}" Width="60" />
-          <DataGridTextColumn Header="CA" Binding="{Binding CurrentAbility}" Width="55" />
-          <DataGridTextColumn Header="PA" Binding="{Binding PotentialAbility}" Width="55" />
+          <DataGridTemplateColumn Header="CA" SortMemberPath="CurrentAbility" Width="65">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate x:DataType="vm:PlayerRow">
+                <Border Classes="tone" Background="{Binding CurrentAbility, Converter={x:Static conv:ValueTone.Background}, ConverterParameter=200}">
+                  <TextBlock Text="{Binding CurrentAbility}" Foreground="{Binding CurrentAbility, Converter={x:Static conv:ValueTone.Foreground}, ConverterParameter=200}" />
+                </Border>
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTemplateColumn Header="PA" SortMemberPath="PotentialAbility" Width="65">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate x:DataType="vm:PlayerRow">
+                <Border Classes="tone" Background="{Binding PotentialAbility, Converter={x:Static conv:ValueTone.Background}, ConverterParameter=200}">
+                  <TextBlock Text="{Binding PotentialAbility}" Foreground="{Binding PotentialAbility, Converter={x:Static conv:ValueTone.Foreground}, ConverterParameter=200}" />
+                </Border>
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
           <DataGridTextColumn Header="Kondition" Binding="{Binding Condition}" Width="85" />
           <DataGridTextColumn Header="Moral" Binding="{Binding Morale}" Width="65" />
           <DataGridTextColumn Header="Gehalt/Woche" Binding="{Binding Wage, StringFormat='{}{0:N0} £'}" Width="120" />
@@ -61,18 +68,18 @@
         </DataGrid.Columns>
       </DataGrid>
 
-      <ScrollViewer Grid.Column="1" Background="#16191E">
+      <ScrollViewer Grid.Column="1">
         <StackPanel Margin="12" Spacing="12" IsEnabled="{Binding CanEdit}">
           <Border Classes="card">
             <StackPanel Spacing="6">
-              <TextBlock Classes="section" Text="Presets" />
+              <TextBlock Classes="section" Text="PRESETS" />
               <Button Content="Inspire (Moral max.)" Command="{Binding InspireCommand}" />
               <Button Content="Fit machen" Command="{Binding FitUpCommand}" />
             </StackPanel>
           </Border>
           <Border Classes="card">
             <StackPanel Spacing="6">
-              <TextBlock Classes="section" Text="Verträge" />
+              <TextBlock Classes="section" Text="VERTRÄGE" />
               <Grid ColumnDefinitions="*,8,*">
                 <Button Content="−1 Jahr" Command="{Binding ExtendContractCommand}" CommandParameter="-1" />
                 <Button Grid.Column="2" Content="+1 Jahr" Command="{Binding ExtendContractCommand}" CommandParameter="1" />

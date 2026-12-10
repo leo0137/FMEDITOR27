@@ -11,5 +11,5 @@ dotnet build FmEditor.slnx -c "$CONFIGURATION" --no-restore
 dotnet test --solution FmEditor.slnx -c "$CONFIGURATION" --no-build
 
 if [[ "${1:-}" == "run" ]]; then
-  dotnet run --project src/FmEditor.App/FmEditor.App.csproj -c "$CONFIGURATION" --no-build
+  dotnet run --project src/FmEditor.App/FmEditor.App.csproj -c "$CONFIGURATION" --no-build -- --dev
 fi

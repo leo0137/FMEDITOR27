@@ -16,7 +16,18 @@ public partial class App : Application
         {
             var viewModel = new MainWindowViewModel(AppContext.BaseDirectory);
             desktop.MainWindow = new MainWindow { DataContext = viewModel };
-            viewModel.LoadMockCommand.Execute(null);
+
+            // Testspieler nur im Entwicklermodus laden; im Alltag startet der Editor leer
+            // und wartet auf „Mit FM27 verbinden“.
+            if (MainWindowViewModel.WantsDeveloperMode(desktop.Args))
+            {
+                viewModel.IsDeveloperMode = true;
+                viewModel.LoadMockCommand.Execute(null);
+            }
+            else
+            {
+                viewModel.StatusText = "Bereit. Starte FM27, lade deinen Spielstand und klicke auf „Mit FM27 verbinden“.";
+            }
         }
 
         base.OnFrameworkInitializationCompleted();
