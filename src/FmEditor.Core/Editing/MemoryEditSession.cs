@@ -86,6 +86,20 @@ public sealed class MemoryEditSession(GameMemory game)
         return Write(view, definition, FieldCodec.EncodeDate(date, definition.DayBase));
     }
 
+    /// <summary>
+    /// Vergisst alle Änderungen nach den ersten <paramref name="count"/> Einträgen, ohne Speicher anzufassen
+    /// (z. B. nachdem gesammelte, noch nicht gespeicherte Änderungen verworfen wurden).
+    /// </summary>
+    public void TruncateHistory(int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+        if (count < _history.Count)
+        {
+            _history.RemoveRange(count, _history.Count - count);
+            OnChanged();
+        }
+    }
+
     /// <summary>Nimmt die letzte Änderung zurück. Liefert null, wenn es nichts zurückzunehmen gibt.</summary>
     public UndoResult? Undo()
     {

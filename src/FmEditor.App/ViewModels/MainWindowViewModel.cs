@@ -24,6 +24,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private GameMemory? _game;
     private PlayerParser? _parser;
     private MemoryEditSession? _session;
+    private StagedMemoryProvider? _staged;
+    private int _historyAtSave;
     private int? _liveProcessId;
     private List<PlayerRow> _allPlayers = [];
     private IReadOnlyList<ClubSummary> _allClubs = [];
@@ -125,12 +127,24 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>Schreibmodus an/aus. Standard ist aus (Nur-Lesen).</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ModeText))]
-    [NotifyCanExecuteChangedFor(nameof(UndoCommand), nameof(UndoAllCommand))]
+    [NotifyCanExecuteChangedFor(nameof(UndoCommand), nameof(UndoAllCommand), nameof(SaveChangesCommand))]
     public partial bool IsWriteMode { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(UndoCommand), nameof(UndoAllCommand))]
     public partial int ChangeCount { get; set; }
+
+    /// <summary>Gesammelte, noch nicht ins Spiel geschriebene Änderungen.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SaveChangesCommand), nameof(DiscardChangesCommand))]
+    [NotifyPropertyChangedFor(nameof(PendingText), nameof(HasPending))]
+    public partial int PendingCount { get; set; }
+
+    public bool HasPending => PendingCount > 0;
+
+    public string PendingText => PendingCount == 0
+        ? "Keine ungespeicherten Änderungen"
+        : $"{PendingCount} ungespeicherte Änderung(en) – erst „Speichern“ schreibt sie ins Spiel";
 
     public string ModeText => IsWriteMode ? "SCHREIBMODUS" : "NUR LESEN";
 
@@ -247,6 +261,49 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             ? ""
             : quality.Summary + (quality.Issues.Count > 0 ? $" Häufigster Befund: {quality.Issues[0].Check}." : "");
     }
+
+    /// <summary>Alle gesammelten Änderungen auf einmal ins Spiel schreiben.</summary>
+    [RelayCommand(CanExecute = nameof(CanSave))]
+    private void SaveChanges()
+    {
+        if (_staged is null || _session is null)
+        {
+            return;
+        }
+
+        var result = _staged.Save();
+        if (result.Failed == 0)
+        {
+            _historyAtSave = _session.History.Count;
+        }
+
+        ReloadDetails();
+        StatusText = result.Failed == 0
+            ? $"Gespeichert: {result.Written} Änderung(en) ins Spiel geschrieben."
+            : $"{result.Written} gespeichert, {result.Failed} konnten nicht geschrieben werden (bleiben vorgemerkt).";
+    }
+
+    /// <summary>Alle gesammelten Änderungen verwerfen; im Spiel ändert sich nichts.</summary>
+    [RelayCommand(CanExecute = nameof(CanSaveOrDiscard))]
+    private void DiscardChanges()
+    {
+        if (_staged is null || _session is null)
+        {
+            return;
+        }
+
+        var touched = _staged.PendingAddresses;
+        var count = _staged.PendingCount;
+        _staged.Discard();
+        _session.TruncateHistory(Math.Min(_historyAtSave, _session.History.Count));
+        ReloadRowsAt(touched);
+        ReloadDetails();
+        StatusText = $"{count} ungespeicherte Änderung(en) verworfen.";
+    }
+
+    private bool CanSaveOrDiscard() => PendingCount > 0;
+
+    private bool CanSave() => IsWriteMode && PendingCount > 0;
 
     [RelayCommand(CanExecute = nameof(CanUndo))]
     private void Undo()
@@ -452,7 +509,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             }
 
             _session!.EnableWrites();
-            StatusText = "Achtung: Änderungen werden sofort in den Speicher geschrieben. Spielstand vorher sichern!";
+            StatusText = "Bearbeiten aktiv: Änderungen werden gesammelt und erst mit „Speichern“ ins Spiel geschrieben. Spielstand vorher sichern!";
         }
         catch (Exception ex) when (ex is WriteProtectedException or System.ComponentModel.Win32Exception or InvalidOperationException)
         {
@@ -577,7 +634,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private void UseSource(IMemoryProvider memory, OffsetConfig config)
     {
         _memory = memory;
-        _game = new GameMemory(memory, config);
+        _staged = new StagedMemoryProvider(memory);
+        _staged.PendingChanged += (_, _) => PendingCount = _staged.PendingCount;
+        _historyAtSave = 0;
+        PendingCount = 0;
+        _game = new GameMemory(_staged, config);
         _parser = new PlayerParser(config);
         _session = new MemoryEditSession(_game);
         _session.Changed += (_, _) => ChangeCount = _session.History.Count;
@@ -606,9 +667,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Liest nur die Zeilen neu, deren Speicher ein Undo verändert hat.</summary>
-    private void ReloadRowsTouchedBy(IReadOnlyList<UndoResult> results)
+    private void ReloadRowsTouchedBy(IReadOnlyList<UndoResult> results) => ReloadRowsAt([.. results.Select(r => r.Edit.Address)]);
+
+    /// <summary>Liest nur die Zeilen neu, in deren Speicher eine der Adressen liegt.</summary>
+    private void ReloadRowsAt(IReadOnlyList<ulong> addresses)
     {
-        if (_game is null || _parser is null || results.Count == 0)
+        if (_game is null || _parser is null || addresses.Count == 0)
         {
             return;
         }
@@ -616,9 +680,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         var size = (ulong)_game.Config.Structs[PlayerParser.StructName].Size;
         foreach (var row in _allPlayers)
         {
-            var start = row.Player.Address;
-            if (results.Any(r => r.Edit.Address >= start && r.Edit.Address < start + size)
-                && PlayerLoader.TryParse(_parser, _game.View(PlayerParser.StructName, start), out var player, out _))
+            // Spielerdaten liegen vor dem Personen-Objekt (bis zu 0x238 Bytes), daher großzügig nach unten.
+            var start = row.Player.Address > 0x400 ? row.Player.Address - 0x400 : 0;
+            var end = row.Player.Address + size;
+            if (addresses.Any(a => a >= start && a < end)
+                && _game.TryView(PlayerParser.StructName, row.Player.Address) is { } view
+                && PlayerLoader.TryParse(_parser, view, out var player, out _))
             {
                 row.Update(player);
             }

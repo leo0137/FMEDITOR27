@@ -310,7 +310,7 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
             Reload();
             _report(result!.ChangedFields == 0
                 ? $"{_row.Name}: {result.Name} – nichts zu ändern."
-                : $"{_row.Name}: {result.Name} – {result.ChangedFields} Werte geändert.");
+                : $"{_row.Name}: {result.Name} – {result.ChangedFields} Werte vorgemerkt, „Speichern“ schreibt ins Spiel.");
         }
         else
         {
@@ -370,7 +370,7 @@ public sealed partial class PlayerDetailViewModel : ObservableObject
             OnPropertyChanged(nameof(ContractText));
             if (report)
             {
-                _report($"{_row.Name}: {label} geändert.");
+                _report($"{_row.Name}: {label} vorgemerkt – „Speichern“ schreibt ins Spiel.");
             }
 
             return true;

@@ -46,7 +46,14 @@
         </Border>
         <ToggleSwitch IsChecked="{Binding IsWriteMode}" OnContent="Schreiben aktiv" OffContent="Schreiben aktivieren"
                       VerticalAlignment="Center"
-                      ToolTip.Tip="Schreibmodus: Änderungen werden sofort in den Spielspeicher geschrieben." />
+                      ToolTip.Tip="Bearbeiten erlauben. Änderungen werden gesammelt und erst mit „Speichern“ ins Spiel geschrieben." />
+        <Border Width="1" Background="#2A2F37" Margin="6,2" />
+        <Button Content="Speichern" Command="{Binding SaveChangesCommand}" FontWeight="Bold"
+                Background="#1565C0" Foreground="White"
+                ToolTip.Tip="Schreibt alle gesammelten Änderungen auf einmal ins Spiel. Spielstand vorher sichern!" />
+        <Button Content="Verwerfen" Command="{Binding DiscardChangesCommand}"
+                ToolTip.Tip="Verwirft alle noch nicht gespeicherten Änderungen. Im Spiel ändert sich nichts." />
+        <TextBlock VerticalAlignment="Center" Text="{Binding PendingText}" Foreground="#FFB74D" IsVisible="{Binding HasPending}" />
         <Border Width="1" Background="#2A2F37" Margin="6,2" />
         <Button Content="Rückgängig" Command="{Binding UndoCommand}" />
         <Button Content="Alles zurücksetzen" Command="{Binding UndoAllCommand}" />
