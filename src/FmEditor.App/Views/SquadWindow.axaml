@@ -1,0 +1,94 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FmEditor.App.ViewModels"
+        x:Class="FmEditor.App.Views.SquadWindow"
+        x:DataType="vm:SquadViewModel"
+        Title="{Binding Title}"
+        Width="1180" Height="720" MinWidth="860" MinHeight="480">
+
+  <Window.Styles>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="#7FB3FF" />
+      <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="#1B1F25" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="12" />
+    </Style>
+    <Style Selector="Border.card Button">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Background="#1E2228" Padding="16,12">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="2">
+          <TextBlock Text="{Binding ClubName}" FontSize="22" FontWeight="Bold" />
+          <TextBlock Text="{Binding Players.Count, StringFormat='{}{0} Spieler im Kader'}" Opacity="0.75" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <Border CornerRadius="4" Padding="10,4" Background="#2E7D32" IsVisible="{Binding !CanEdit}">
+            <TextBlock Text="NUR LESEN" FontWeight="Bold" Foreground="White" />
+          </Border>
+          <Border CornerRadius="4" Padding="10,4" Background="#C62828" IsVisible="{Binding CanEdit}">
+            <TextBlock Text="SCHREIBMODUS" FontWeight="Bold" Foreground="White" />
+          </Border>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Border DockPanel.Dock="Bottom" Background="#1E2228" Padding="12,4">
+      <TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
+    </Border>
+
+    <Grid ColumnDefinitions="*,260">
+      <DataGrid x:Name="SquadGrid" ItemsSource="{Binding Players}" SelectionMode="Extended" SelectionChanged="OnSelectionChanged"
+                IsReadOnly="True" CanUserSortColumns="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" />
+          <DataGridTextColumn Header="Nation" Binding="{Binding Nation}" Width="1.2*" />
+          <DataGridTextColumn Header="Alter" Binding="{Binding Age}" Width="60" />
+          <DataGridTextColumn Header="CA" Binding="{Binding CurrentAbility}" Width="55" />
+          <DataGridTextColumn Header="PA" Binding="{Binding PotentialAbility}" Width="55" />
+          <DataGridTextColumn Header="Kondition" Binding="{Binding Condition}" Width="85" />
+          <DataGridTextColumn Header="Moral" Binding="{Binding Morale}" Width="65" />
+          <DataGridTextColumn Header="Gehalt/Woche" Binding="{Binding Wage, StringFormat='{}{0:N0} £'}" Width="120" />
+          <DataGridTextColumn Header="Vertrag bis" Binding="{Binding ContractEnd}" Width="100" />
+        </DataGrid.Columns>
+      </DataGrid>
+
+      <ScrollViewer Grid.Column="1" Background="#16191E">
+        <StackPanel Margin="12" Spacing="12" IsEnabled="{Binding CanEdit}">
+          <Border Classes="card">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="section" Text="Presets" />
+              <Button Content="Inspire (Moral max.)" Command="{Binding InspireCommand}" />
+              <Button Content="Fit machen" Command="{Binding FitUpCommand}" />
+            </StackPanel>
+          </Border>
+          <Border Classes="card">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="section" Text="Verträge" />
+              <Grid ColumnDefinitions="*,8,*">
+                <Button Content="−1 Jahr" Command="{Binding ExtendContractCommand}" CommandParameter="-1" />
+                <Button Grid.Column="2" Content="+1 Jahr" Command="{Binding ExtendContractCommand}" CommandParameter="1" />
+              </Grid>
+            </StackPanel>
+          </Border>
+          <Border Classes="card">
+            <StackPanel Spacing="6">
+              <CheckBox Content="Auf alle anwenden" IsChecked="{Binding ApplyToAll}" />
+              <TextBlock Text="{Binding TargetText}" Opacity="0.65" FontSize="12" TextWrapping="Wrap" />
+              <TextBlock Opacity="0.55" FontSize="12" TextWrapping="Wrap"
+                         Text="Ohne Haken gilt die Aktion nur für die markierten Zeilen (Strg/Umschalt + Klick). Jede Änderung lässt sich im Hauptfenster rückgängig machen." />
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </DockPanel>
+</Window>

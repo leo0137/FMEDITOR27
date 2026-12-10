@@ -14,6 +14,10 @@ public sealed class PlayerRow(Player player, DateOnly referenceDate) : Observabl
     public int CurrentAbility => Player.CurrentAbility;
     public int PotentialAbility => Player.PotentialAbility;
     public string Address => $"0x{Player.Address:X}";
+    public int? Condition => Player.Condition;
+    public int? Morale => Player.Morale;
+    public int? Wage => Player.Wage;
+    public string ContractEnd => Player.ContractEnd is { } end ? end.ToString("dd.MM.yyyy", System.Globalization.CultureInfo.CurrentCulture) : "–";
 
     public void Update(Player player)
     {
