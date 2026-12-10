@@ -21,6 +21,9 @@ public sealed class MemoryEditSession(GameMemory game)
     public const int DisplayMax = 20;
 
     private readonly List<MemoryEdit> _history = [];
+    private readonly List<EditJournalEntry> _journal = [];
+    private string? _owner;
+    private int _nextJournalId = 1;
 
     public GameMemory Game { get; } = game ?? throw new ArgumentNullException(nameof(game));
 
@@ -33,6 +36,89 @@ public sealed class MemoryEditSession(GameMemory game)
     public IReadOnlyList<MemoryEdit> History => _history;
 
     public bool CanUndo => !IsReadOnly && _history.Count > 0;
+
+    /// <summary>Änderungsverlauf (alle Änderungen dieser Sitzung inkl. zurückgenommener), älteste zuerst.</summary>
+    public IReadOnlyList<EditJournalEntry> Journal => _journal;
+
+    /// <summary>
+    /// Benennt, wem die folgenden Änderungen gehören (Spieler- oder Vereinsname), bis das Ergebnis freigegeben wird.
+    /// Für den Änderungsverlauf.
+    /// </summary>
+    public IDisposable Context(string owner)
+    {
+        var previous = _owner;
+        _owner = owner;
+        return new ContextScope(() => _owner = previous);
+    }
+
+    /// <summary>Alle vorgemerkten Einträge gelten jetzt als gespeichert ("Speichern").</summary>
+    public void MarkSaved()
+    {
+        foreach (var entry in _journal.Where(e => e.Status == EditStatus.Pending))
+        {
+            entry.Status = EditStatus.Saved;
+        }
+
+        OnChanged();
+    }
+
+    /// <summary>
+    /// Kann dieser Eintrag einzeln zurückgenommen werden? Nur der jeweils neueste aktive Eintrag eines Felds,
+    /// damit eine spätere Änderung nicht überschrieben wird.
+    /// </summary>
+    public bool CanUndoEntry(EditJournalEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return !IsReadOnly && entry.IsActive && entry.Edit is not null
+               && !_journal.Any(e => e.Id > entry.Id && e.IsActive && e.Address == entry.Address);
+    }
+
+    /// <summary>Nimmt genau diesen Eintrag zurück (schreibt die Originalbytes) und entfernt ihn aus der Undo-Liste.</summary>
+    public UndoResult UndoEntry(EditJournalEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        EnsureWritable();
+        if (!CanUndoEntry(entry))
+        {
+            throw new EditValidationException($"{entry.Label} ({entry.Owner}) kann nicht einzeln zurückgenommen werden – erst die neuere Änderung desselben Felds.");
+        }
+
+        var edit = entry.Edit!;
+        var current = Game.Memory.ReadBytes(edit.Address, edit.NewBytes.Length);
+        WriteVerified(edit.Address, edit.OriginalBytes, edit.FieldPath);
+        _history.Remove(edit);
+        entry.Status = EditStatus.Undone;
+        entry.Edit = null;
+        OnChanged();
+        return new UndoResult(edit, GameChangedValue: !current.AsSpan().SequenceEqual(edit.NewBytes));
+    }
+
+    /// <summary>
+    /// Vergisst alle noch nicht gespeicherten Änderungen (Status "vorgemerkt"), ohne Speicher anzufassen – nachdem
+    /// die gesammelten Bytes verworfen wurden. Sie verschwinden aus der Undo-Liste und gelten im Verlauf als verworfen.
+    /// </summary>
+    public void DiscardPending()
+    {
+        foreach (var entry in _journal.Where(e => e.Status == EditStatus.Pending))
+        {
+            if (entry.Edit is { } edit)
+            {
+                _history.Remove(edit);
+            }
+
+            entry.Status = EditStatus.Discarded;
+            entry.Edit = null;
+        }
+
+        OnChanged();
+    }
+
+    /// <summary>Entfernt zurückgenommene, verworfene und gespeicherte Einträge aus dem Verlauf (vorgemerkte bleiben).</summary>
+    public void ClearJournal()
+    {
+        _journal.RemoveAll(e => e.Status != EditStatus.Pending);
+        OnChanged();
+    }
 
     public void EnableWrites()
     {
@@ -95,6 +181,11 @@ public sealed class MemoryEditSession(GameMemory game)
         ArgumentOutOfRangeException.ThrowIfNegative(count);
         if (count < _history.Count)
         {
+            foreach (var removed in _history.Skip(count))
+            {
+                MarkJournal(removed, EditStatus.Discarded);
+            }
+
             _history.RemoveRange(count, _history.Count - count);
             OnChanged();
         }
@@ -113,6 +204,7 @@ public sealed class MemoryEditSession(GameMemory game)
         var current = Game.Memory.ReadBytes(edit.Address, edit.NewBytes.Length);
         WriteVerified(edit.Address, edit.OriginalBytes, edit.FieldPath);
         _history.RemoveAt(_history.Count - 1);
+        MarkJournal(edit, EditStatus.Undone);
         OnChanged();
         return new UndoResult(edit, GameChangedValue: !current.AsSpan().SequenceEqual(edit.NewBytes));
     }
@@ -145,12 +237,17 @@ public sealed class MemoryEditSession(GameMemory game)
 
         // Mehrere Änderungen desselben Felds hintereinander zu einem Eintrag zusammenfassen –
         // aber nur, wenn das Spiel den Wert zwischendurch nicht selbst verändert hat.
+        // Schon gespeicherte Änderungen nicht mehr zusammenfassen: die neue ist ein eigener Verlaufseintrag.
+        EditJournalEntry? merged = null;
         if (_history.Count > 0 && _history[^1] is var last
-            && last.Address == address && last.NewBytes.AsSpan().SequenceEqual(current))
+            && last.Address == address && last.NewBytes.AsSpan().SequenceEqual(current)
+            && _journal.LastOrDefault(e => ReferenceEquals(e.Edit, last)) is not { Status: EditStatus.Saved })
         {
             _history.RemoveAt(_history.Count - 1);
+            merged = _journal.LastOrDefault(e => ReferenceEquals(e.Edit, last));
             if (last.OriginalBytes.AsSpan().SequenceEqual(newBytes))
             {
+                MarkJournal(last, EditStatus.Undone);
                 OnChanged();
                 return null; // wieder beim Original angekommen
             }
@@ -160,6 +257,13 @@ public sealed class MemoryEditSession(GameMemory game)
 
         var edit = new MemoryEdit(address, fieldPath, current, newBytes, DateTimeOffset.Now);
         _history.Add(edit);
+        var entry = merged is { Status: EditStatus.Pending } pending
+            ? pending
+            : AddJournal(view, definition, address, current);
+        entry.Edit = edit;
+        entry.NewBytes = newBytes;
+        entry.NewText = EditJournalEntry.Describe(definition, newBytes);
+        entry.Time = edit.Timestamp;
         OnChanged();
         return edit;
     }
@@ -205,6 +309,34 @@ public sealed class MemoryEditSession(GameMemory game)
     }
 
     private void OnChanged() => Changed?.Invoke(this, EventArgs.Empty);
+
+    private EditJournalEntry AddJournal(StructView view, FieldDefinition definition, ulong address, byte[] original)
+    {
+        var entry = new EditJournalEntry(_nextJournalId++, _owner ?? view.Layout.Name, definition.Name, definition.Label ?? definition.Name,
+            address, original, EditJournalEntry.Describe(definition, original), DateTimeOffset.Now);
+        _journal.Add(entry);
+        return entry;
+    }
+
+    private void MarkJournal(MemoryEdit edit, EditStatus status)
+    {
+        if (_journal.LastOrDefault(e => ReferenceEquals(e.Edit, edit)) is { } entry)
+        {
+            entry.Status = status;
+            entry.Edit = null;
+        }
+    }
+
+    private sealed class ContextScope(Action dispose) : IDisposable
+    {
+        private Action? _dispose = dispose;
+
+        public void Dispose()
+        {
+            _dispose?.Invoke();
+            _dispose = null;
+        }
+    }
 }
 
 /// <summary>Schreiben ist nicht erlaubt (Nur-Lesen-Modus oder Prozess ohne Schreibrechte geöffnet).</summary>

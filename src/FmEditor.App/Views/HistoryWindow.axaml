@@ -1,0 +1,66 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FmEditor.App.ViewModels"
+        x:Class="FmEditor.App.Views.HistoryWindow"
+        x:DataType="vm:HistoryViewModel"
+        Title="Änderungsverlauf – FMEDITOR27"
+        Width="760" Height="600" MinWidth="520" MinHeight="360">
+
+  <DockPanel Margin="16">
+    <TextBlock DockPanel.Dock="Top" Text="Änderungsverlauf" FontSize="20" FontWeight="Bold" Margin="0,0,0,10" />
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,8,Auto" Margin="0,0,0,10">
+      <TextBox PlaceholderText="Änderungen durchsuchen (Spieler, Verein, Feld) …" Text="{Binding SearchText}" />
+      <Button Grid.Column="2" Content="Verlauf leeren" Command="{Binding ClearHistoryCommand}"
+              ToolTip.Tip="Entfernt gespeicherte, zurückgenommene und verworfene Einträge. Vorgemerkte bleiben." />
+    </Grid>
+    <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Opacity="0.75" Margin="0,8,0,0" TextWrapping="Wrap" />
+
+    <Border Background="#1B1F25" CornerRadius="6" Padding="8">
+      <ScrollViewer>
+        <ItemsControl ItemsSource="{Binding Groups}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:HistoryGroupViewModel">
+              <Expander IsExpanded="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,6">
+                <Expander.Header>
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Owner}" FontWeight="Bold" />
+                      <TextBlock Text="{Binding Summary}" Opacity="0.6" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="Alle rückgängig" Command="{Binding UndoAllCommand}"
+                            IsEnabled="{Binding CanUndoAll}" Margin="12,0,0,0" />
+                  </Grid>
+                </Expander.Header>
+                <ItemsControl ItemsSource="{Binding Entries}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:HistoryEntryViewModel">
+                      <Border Background="#22272F" CornerRadius="4" Padding="10,6" Margin="0,2">
+                        <Grid ColumnDefinitions="*,Auto">
+                          <StackPanel Spacing="2">
+                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                              <TextBlock Text="{Binding OldText}" Opacity="0.55" TextDecorations="Strikethrough" />
+                              <TextBlock Text="→" Opacity="0.55" />
+                              <TextBlock Text="{Binding NewText}" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="6" Opacity="0.6">
+                              <TextBlock Text="{Binding Time}" FontSize="12" />
+                              <TextBlock Text="·" FontSize="12" />
+                              <TextBlock Text="{Binding StatusText}" FontSize="12" />
+                            </StackPanel>
+                          </StackPanel>
+                          <Button Grid.Column="1" Content="Rückgängig" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}"
+                                  VerticalAlignment="Center" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Expander>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Border>
+  </DockPanel>
+</Window>
