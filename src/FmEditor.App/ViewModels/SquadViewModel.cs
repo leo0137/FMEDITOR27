@@ -93,7 +93,7 @@ public sealed partial class SquadViewModel : ObservableObject
         {
             var byView = targets.ToDictionary(r => _game.View(PlayerParser.StructName, r.Player.Address), r => r);
             var result = BulkEdits.Apply(byView.Keys, edit, view => byView[view].Name);
-            Status = $"{name}: {result.ChangedFields} Werte bei {result.ChangedPlayers} von {result.Players} Spielern geändert."
+            Status = $"{name}: {result.ChangedFields} Werte bei {result.ChangedPlayers} von {result.Players} Spielern vorgemerkt („Speichern“ im Hauptfenster schreibt ins Spiel)."
                 + (result.Skipped.Count > 0 ? $" {result.Skipped.Count} übersprungen ({result.Skipped[0]}"
                                               + (result.Skipped.Count > 1 ? " …)" : ")") : "");
         }
