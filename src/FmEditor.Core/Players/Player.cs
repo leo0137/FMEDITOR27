@@ -15,6 +15,8 @@ public sealed record Player
     public string? Nationality { get; init; }
     public int? ClubId { get; init; }
     public string? ClubName { get; init; }
+    /// <summary>Adresse der Mannschaft (Vertrag → Team), trennt erste Mannschaft, U21, U18 … eines Vereins.</summary>
+    public ulong? TeamAddress { get; init; }
     public required int CurrentAbility { get; init; }
     public required int PotentialAbility { get; init; }
     /// <summary>Fitness/Kondition als Rohwert (im Platzhalter-Layout 0–10000).</summary>

@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FmEditor.Core.Clubs;
 using FmEditor.Core.Editing;
 using FmEditor.Core.Loading;
 using FmEditor.Core.Memory;
@@ -29,12 +30,30 @@ public sealed partial class SquadViewModel : ObservableObject
         _parser = parser;
         _session = session;
         _report = report;
+
+        var teams = SquadTeams.Split(players, r => r.Player.TeamAddress, r => r.CurrentAbility, r => r.Age)
+            .Select(t => new SquadTeamTab(t.Name, t.Members)).ToList();
+        Teams = teams.Count > 1 ? [new SquadTeamTab("Alle", players), .. teams] : teams;
+        SelectedTeam = Teams.Count > 1 ? Teams[1] : Teams.FirstOrDefault();
     }
 
     public string ClubName { get; }
     public int ClubId { get; }
     public IReadOnlyList<PlayerRow> Players { get; }
     public string Title => $"{ClubName} – FMEDITOR27";
+
+    /// <summary>Mannschaften des Vereins (Alle, erste Mannschaft, U21, U18 …); bei nur einer Mannschaft ohne Reiter.</summary>
+    public IReadOnlyList<SquadTeamTab> Teams { get; }
+
+    public bool HasTeams => Teams.Count > 1;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VisiblePlayers))]
+    [NotifyPropertyChangedFor(nameof(TargetText))]
+    public partial SquadTeamTab? SelectedTeam { get; set; }
+
+    /// <summary>Spieler der gewählten Mannschaft (Tabelle und "Auf alle anwenden").</summary>
+    public IReadOnlyList<PlayerRow> VisiblePlayers => SelectedTeam?.Members ?? Players;
 
     /// <summary>In der Tabelle markierte Spieler (setzt das Fenster).</summary>
     public IReadOnlyList<PlayerRow> SelectedPlayers { get; set; } = [];
@@ -50,7 +69,7 @@ public sealed partial class SquadViewModel : ObservableObject
     [ObservableProperty]
     public partial string Status { get; set; } = "";
 
-    public string TargetText => ApplyToAll ? $"gilt für alle {Players.Count} Spieler" : "gilt für die markierten Spieler";
+    public string TargetText => ApplyToAll ? $"gilt für alle {VisiblePlayers.Count} Spieler{(HasTeams && SelectedTeam is { Name: not "Alle" } team ? $" ({team.Name})" : "")}" : "gilt für die markierten Spieler";
 
     /// <summary>Markierung hat sich geändert (für den Hinweistext).</summary>
     public void SelectionChanged() => OnPropertyChanged(nameof(TargetText));
@@ -82,7 +101,7 @@ public sealed partial class SquadViewModel : ObservableObject
 
     private void Run(string name, Func<StructView, int> edit)
     {
-        var targets = ApplyToAll ? Players : SelectedPlayers;
+        var targets = ApplyToAll ? VisiblePlayers : SelectedPlayers;
         if (targets.Count == 0)
         {
             Status = "Keine Spieler markiert.";
@@ -126,4 +145,10 @@ public sealed partial class SquadViewModel : ObservableObject
             row.Update(player);
         }
     }
+}
+
+/// <summary>Reiter einer Mannschaft im Vereinsfenster.</summary>
+public sealed record SquadTeamTab(string Name, IReadOnlyList<PlayerRow> Members)
+{
+    public string Label => $"{Name} ({Members.Count})";
 }

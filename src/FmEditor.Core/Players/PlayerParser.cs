@@ -45,6 +45,7 @@ public sealed class PlayerParser
             Nationality = Optional(view, "nation", v => v.ReadReference("nation")?.ReadString("name")),
             ClubId = club is not null && club.HasField("id") ? (int)club.ReadInteger("id") : null,
             ClubName = club is not null && club.HasField("name") ? club.ReadString("name") : null,
+            TeamAddress = Optional(view, "team", v => v.ReadPointer("team") is var team and not 0 ? (ulong?)team : null),
             CurrentAbility = (int)view.ReadInteger("currentAbility"),
             PotentialAbility = (int)view.ReadInteger("potentialAbility"),
             Condition = Optional(view, "condition", v => (int?)v.ReadInteger("condition")),

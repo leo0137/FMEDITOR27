@@ -36,8 +36,15 @@
       <TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
     </Border>
 
-    <Grid ColumnDefinitions="*,260" Margin="16,12,4,12">
-      <DataGrid x:Name="SquadGrid" ItemsSource="{Binding Players}" SelectionMode="Extended" SelectionChanged="OnSelectionChanged"
+    <Grid ColumnDefinitions="*,260" RowDefinitions="Auto,*" Margin="16,12,4,12">
+      <TabStrip ItemsSource="{Binding Teams}" SelectedItem="{Binding SelectedTeam}" IsVisible="{Binding HasTeams}" Margin="0,0,0,8">
+        <TabStrip.ItemTemplate>
+          <DataTemplate x:DataType="vm:SquadTeamTab">
+            <TextBlock Text="{Binding Label}" />
+          </DataTemplate>
+        </TabStrip.ItemTemplate>
+      </TabStrip>
+      <DataGrid Grid.Row="1" x:Name="SquadGrid" ItemsSource="{Binding VisiblePlayers}" SelectionMode="Extended" SelectionChanged="OnSelectionChanged"
                 IsReadOnly="True" CanUserSortColumns="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
         <DataGrid.Columns>
           <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" />
@@ -68,7 +75,7 @@
         </DataGrid.Columns>
       </DataGrid>
 
-      <ScrollViewer Grid.Column="1">
+      <ScrollViewer Grid.Column="1" Grid.RowSpan="2">
         <StackPanel Margin="12" Spacing="12" IsEnabled="{Binding CanEdit}">
           <Border Classes="card">
             <StackPanel Spacing="6">

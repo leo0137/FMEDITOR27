@@ -174,6 +174,7 @@ public class Fm27LayoutTests
         Assert.Equal(20, thielmann.Attributes.Single(a => a.Key == "loyalty").DisplayValue);
         Assert.Equal("FC St. Pauli", thielmann.ClubName);
         Assert.Equal(946, thielmann.ClubId);
+        Assert.NotNull(thielmann.TeamAddress);
         Assert.Equal(18839, thielmann.Wage);
         Assert.Equal(new DateOnly(2031, 6, 30), thielmann.ContractEnd);
         Assert.Equal(10000, thielmann.MatchSharpness);
