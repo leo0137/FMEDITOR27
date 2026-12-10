@@ -127,6 +127,9 @@
           <TextBlock Text="{Binding ContractText}" Opacity="0.75" TextWrapping="Wrap" Margin="0,6,0,0" />
           <Button Content="Alle Werte im eigenen Fenster öffnen" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                   Margin="0,10,0,0" Click="OnOpenPlayerWindow" />
+          <Button Content="Kader dieses Vereins öffnen" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  Click="OnOpenSquadWindow"
+                  ToolTip.Tip="Alle Spieler des Vereins mit Massenaktionen: Inspire, Fit machen, Verträge ±1 Jahr." />
           <TextBlock Text="Tipp: Doppelklick oder Enter auf einen Spieler öffnet sein Fenster mit Attributen, Positionen, Fitness und Persönlichkeit."
                      Opacity="0.55" TextWrapping="Wrap" FontSize="12" />
         </StackPanel>

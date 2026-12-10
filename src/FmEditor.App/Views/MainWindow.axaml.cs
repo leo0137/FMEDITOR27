@@ -8,6 +8,7 @@ namespace FmEditor.App.Views;
 public partial class MainWindow : Window
 {
     private readonly Dictionary<PlayerDetailViewModel, PlayerWindow> _playerWindows = [];
+    private readonly Dictionary<SquadViewModel, SquadWindow> _squadWindows = [];
     private MainWindowViewModel? _subscribed;
 
     public MainWindow() => InitializeComponent();
@@ -20,18 +21,25 @@ public partial class MainWindow : Window
         if (_subscribed is not null)
         {
             _subscribed.DetailReplaced -= OnDetailReplaced;
+            _subscribed.SquadReplaced -= OnSquadReplaced;
         }
 
         _subscribed = ViewModel;
         if (_subscribed is not null)
         {
             _subscribed.DetailReplaced += OnDetailReplaced;
+            _subscribed.SquadReplaced += OnSquadReplaced;
         }
     }
 
     protected override void OnClosed(EventArgs e)
     {
         foreach (var window in _playerWindows.Values.ToList())
+        {
+            window.Close();
+        }
+
+        foreach (var window in _squadWindows.Values.ToList())
         {
             window.Close();
         }
@@ -91,6 +99,56 @@ public partial class MainWindow : Window
             }
         };
         window.Show(this);
+    }
+
+    private void OnOpenSquadWindow(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel?.SelectedPlayer is not { } row)
+        {
+            return;
+        }
+
+        var existing = _squadWindows.FirstOrDefault(p => p.Key.ClubId == row.Player.ClubId).Value;
+        if (existing is not null)
+        {
+            existing.Activate();
+            return;
+        }
+
+        if (ViewModel.OpenSquad(row) is not { } squad)
+        {
+            return;
+        }
+
+        var window = new SquadWindow { DataContext = squad };
+        _squadWindows[squad] = window;
+        window.Closed += (_, _) =>
+        {
+            if (window.DataContext is SquadViewModel current)
+            {
+                _squadWindows.Remove(current);
+                ViewModel?.CloseSquad(current);
+            }
+        };
+        window.Show(this);
+    }
+
+    private void OnSquadReplaced(SquadViewModel old, SquadViewModel? fresh)
+    {
+        if (!_squadWindows.Remove(old, out var window))
+        {
+            return;
+        }
+
+        if (fresh is null)
+        {
+            window.DataContext = null;
+            window.Close();
+            return;
+        }
+
+        _squadWindows[fresh] = window;
+        window.DataContext = fresh;
     }
 
     private void OnDetailReplaced(PlayerDetailViewModel old, PlayerDetailViewModel? fresh)

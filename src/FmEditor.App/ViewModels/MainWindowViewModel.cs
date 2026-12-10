@@ -29,6 +29,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? _searchDelay;
     private DataQualityVerdict _quality = DataQualityVerdict.Empty;
     private readonly List<PlayerDetailViewModel> _openDetails = [];
+    private readonly List<SquadViewModel> _openSquads = [];
     private GraphicsIndex? _graphics;
 
     /// <summary>
@@ -36,6 +37,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// oder muss schließen (neue Quelle geladen: neu ist dann null).
     /// </summary>
     public event Action<PlayerDetailViewModel, PlayerDetailViewModel?>? DetailReplaced;
+
+    /// <summary>Wie <see cref="DetailReplaced"/>, für Kaderfenster.</summary>
+    public event Action<SquadViewModel, SquadViewModel?>? SquadReplaced;
 
     public MainWindowViewModel(string baseDirectory)
     {
@@ -255,6 +259,39 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>Das Fenster wurde geschlossen.</summary>
     public void CloseDetail(PlayerDetailViewModel detail) => _openDetails.Remove(detail);
 
+    /// <summary>Kaderfenster für den Verein des Spielers. null, wenn der Spieler vereinslos ist.</summary>
+    public SquadViewModel? OpenSquad(PlayerRow row)
+    {
+        var squad = CreateSquad(row.Player.ClubId, row.Player.ClubName);
+        if (squad is not null)
+        {
+            _openSquads.Add(squad);
+        }
+        else
+        {
+            StatusText = $"{row.Name} ist vereinslos – kein Kader.";
+        }
+
+        return squad;
+    }
+
+    public void CloseSquad(SquadViewModel squad) => _openSquads.Remove(squad);
+
+    private SquadViewModel? CreateSquad(int? clubId, string? clubName)
+    {
+        if (clubId is not { } id || _game is null || _parser is null || _session is null)
+        {
+            return null;
+        }
+
+        var players = _allPlayers.Where(r => r.Player.ClubId == id).OrderByDescending(r => r.CurrentAbility).ToList();
+        return new SquadViewModel(clubName ?? $"Verein {id}", id, players, _game, _parser, _session, message =>
+        {
+            StatusText = message;
+            ReloadDetails();
+        }) { CanEdit = IsWriteMode };
+    }
+
     public void Dispose()
     {
         _searchDelay?.Cancel();
@@ -321,6 +358,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             detail.Reload();
         }
+
+        foreach (var squad in _openSquads)
+        {
+            squad.Reload();
+        }
     }
 
     partial void OnIsWriteModeChanged(bool value)
@@ -328,6 +370,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         foreach (var detail in AllDetails())
         {
             detail.CanEdit = value;
+        }
+
+        foreach (var squad in _openSquads)
+        {
+            squad.CanEdit = value;
         }
 
         if (_suppressWriteToggle || _session is null)
@@ -389,6 +436,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
             DetailReplaced?.Invoke(old, fresh);
         }
+
+        foreach (var old in _openSquads.ToList())
+        {
+            var fresh = CreateSquad(old.ClubId, old.ClubName);
+            _openSquads.Remove(old);
+            if (fresh is not null)
+            {
+                _openSquads.Add(fresh);
+            }
+
+            SquadReplaced?.Invoke(old, fresh);
+        }
     }
 
     [SupportedOSPlatform("windows")]
@@ -435,6 +494,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             }
 
             _openDetails.Clear();
+            foreach (var old in _openSquads.ToList())
+            {
+                SquadReplaced?.Invoke(old, null);
+            }
+
+            _openSquads.Clear();
             UseSource(opened, config);
             OffsetInfo = $"{config.Game} · Offsets {config.GameVersion}{(config.Verified ? "" : " (unverifiziert)")}";
             SourceName = opened.DisplayName;
