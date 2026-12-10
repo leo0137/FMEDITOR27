@@ -74,66 +74,92 @@
       </Grid>
     </Border>
 
-    <Grid ColumnDefinitions="*,6,360" IsEnabled="{Binding IsIdle}">
-      <DataGrid x:Name="PlayerGrid" ItemsSource="{Binding Players}" SelectedItem="{Binding SelectedPlayer}"
-                DoubleTapped="OnPlayerDoubleTapped" KeyDown="OnPlayerGridKeyDown"
-                IsReadOnly="True" CanUserSortColumns="True" GridLinesVisibility="Horizontal"
-                HeadersVisibility="Column">
-        <DataGrid.Columns>
-          <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" />
-          <DataGridTextColumn Header="Verein" Binding="{Binding Club}" Width="2*" />
-          <DataGridTextColumn Header="Nation" Binding="{Binding Nation}" Width="1.4*" />
-          <DataGridTextColumn Header="Alter" Binding="{Binding Age}" Width="70" />
-          <DataGridTextColumn Header="CA" Binding="{Binding CurrentAbility}" Width="60" />
-          <DataGridTextColumn Header="PA" Binding="{Binding PotentialAbility}" Width="60" />
-          <DataGridTextColumn Header="Adresse" Binding="{Binding Address}" Width="150" />
-        </DataGrid.Columns>
-      </DataGrid>
+    <TabControl Padding="0" IsEnabled="{Binding IsIdle}">
+      <TabItem Header="Spieler">
+          <Grid ColumnDefinitions="*,6,360">
+            <DataGrid x:Name="PlayerGrid" ItemsSource="{Binding Players}" SelectedItem="{Binding SelectedPlayer}"
+                      DoubleTapped="OnPlayerDoubleTapped" KeyDown="OnPlayerGridKeyDown"
+                      IsReadOnly="True" CanUserSortColumns="True" GridLinesVisibility="Horizontal"
+                      HeadersVisibility="Column">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" />
+                <DataGridTextColumn Header="Verein" Binding="{Binding Club}" Width="2*" />
+                <DataGridTextColumn Header="Nation" Binding="{Binding Nation}" Width="1.4*" />
+                <DataGridTextColumn Header="Alter" Binding="{Binding Age}" Width="70" />
+                <DataGridTextColumn Header="CA" Binding="{Binding CurrentAbility}" Width="60" />
+                <DataGridTextColumn Header="PA" Binding="{Binding PotentialAbility}" Width="60" />
+                <DataGridTextColumn Header="Adresse" Binding="{Binding Address}" Width="150" />
+              </DataGrid.Columns>
+            </DataGrid>
 
-      <GridSplitter Grid.Column="1" />
+            <GridSplitter Grid.Column="1" />
 
-      <!-- Spieler-Editor -->
-      <ScrollViewer Grid.Column="2" Background="#16191E">
-        <StackPanel Margin="16" Spacing="10" DataContext="{Binding Detail}" x:DataType="vm:PlayerDetailViewModel"
-                    IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Detail, Converter={x:Static ObjectConverters.IsNotNull}}">
-          <TextBlock Text="{Binding Row.Name}" FontSize="20" FontWeight="Bold" TextWrapping="Wrap" />
-          <TextBlock Opacity="0.75">
-            <Run Text="{Binding Row.Club}" /><Run Text=" · " /><Run Text="{Binding Row.Nation}" /><Run Text=" · " /><Run Text="{Binding Row.Age}" /><Run Text=" Jahre" />
-          </TextBlock>
+            <!-- Spieler-Editor -->
+            <ScrollViewer Grid.Column="2" Background="#16191E">
+              <StackPanel Margin="16" Spacing="10" DataContext="{Binding Detail}" x:DataType="vm:PlayerDetailViewModel"
+                          IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Detail, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <TextBlock Text="{Binding Row.Name}" FontSize="20" FontWeight="Bold" TextWrapping="Wrap" />
+                <TextBlock Opacity="0.75">
+                  <Run Text="{Binding Row.Club}" /><Run Text=" · " /><Run Text="{Binding Row.Nation}" /><Run Text=" · " /><Run Text="{Binding Row.Age}" /><Run Text=" Jahre" />
+                </TextBlock>
 
-          <TextBlock Text="{Binding Warnings}" Foreground="#FFB74D" TextWrapping="Wrap"
-                     IsVisible="{Binding Warnings, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Text="{Binding Warnings}" Foreground="#FFB74D" TextWrapping="Wrap"
+                           IsVisible="{Binding Warnings, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-          <TextBlock Text="Schnellansicht" FontWeight="SemiBold" Foreground="#7FB3FF" Margin="0,6,0,0" />
-          <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasBirthDate}">
-            <TextBlock Text="Geburtsdatum" VerticalAlignment="Center" />
-            <CalendarDatePicker Grid.Column="1" SelectedDate="{Binding BirthDate}" Width="150"
-                                SelectedDateFormat="Custom" CustomDateFormatString="dd.MM.yyyy"
-                                IsEnabled="{Binding $parent[StackPanel].((vm:PlayerDetailViewModel)DataContext).CanEdit}" />
-          </Grid>
-          <ItemsControl ItemsSource="{Binding CoreValues}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:EditableValue">
-                <Grid ColumnDefinitions="*,Auto" Margin="0,2">
-                  <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
-                  <NumericUpDown Grid.Column="1" Classes="attr"
-                                 Value="{Binding Value}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
-                                 IsEnabled="{Binding $parent[StackPanel].((vm:PlayerDetailViewModel)DataContext).CanEdit}" />
+                <TextBlock Text="Schnellansicht" FontWeight="SemiBold" Foreground="#7FB3FF" Margin="0,6,0,0" />
+                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasBirthDate}">
+                  <TextBlock Text="Geburtsdatum" VerticalAlignment="Center" />
+                  <CalendarDatePicker Grid.Column="1" SelectedDate="{Binding BirthDate}" Width="150"
+                                      SelectedDateFormat="Custom" CustomDateFormatString="dd.MM.yyyy"
+                                      IsEnabled="{Binding $parent[StackPanel].((vm:PlayerDetailViewModel)DataContext).CanEdit}" />
                 </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+                <ItemsControl ItemsSource="{Binding CoreValues}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:EditableValue">
+                      <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                        <NumericUpDown Grid.Column="1" Classes="attr"
+                                       Value="{Binding Value}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
+                                       IsEnabled="{Binding $parent[StackPanel].((vm:PlayerDetailViewModel)DataContext).CanEdit}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
 
-          <TextBlock Text="{Binding ContractText}" Opacity="0.75" TextWrapping="Wrap" Margin="0,6,0,0" />
-          <Button Content="Alle Werte im eigenen Fenster öffnen" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                  Margin="0,10,0,0" Click="OnOpenPlayerWindow" />
-          <Button Content="Kader dieses Vereins öffnen" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                  Click="OnOpenSquadWindow"
-                  ToolTip.Tip="Alle Spieler des Vereins mit Massenaktionen: Inspire, Fit machen, Verträge ±1 Jahr." />
-          <TextBlock Text="Tipp: Doppelklick oder Enter auf einen Spieler öffnet sein Fenster mit Attributen, Positionen, Fitness und Persönlichkeit."
-                     Opacity="0.55" TextWrapping="Wrap" FontSize="12" />
-        </StackPanel>
-      </ScrollViewer>
-    </Grid>
+                <TextBlock Text="{Binding ContractText}" Opacity="0.75" TextWrapping="Wrap" Margin="0,6,0,0" />
+                <Button Content="Alle Werte im eigenen Fenster öffnen" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        Margin="0,10,0,0" Click="OnOpenPlayerWindow" />
+                <Button Content="Kader dieses Vereins öffnen" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        Click="OnOpenSquadWindow"
+                        ToolTip.Tip="Alle Spieler des Vereins mit Massenaktionen: Inspire, Fit machen, Verträge ±1 Jahr." />
+                <TextBlock Text="Tipp: Doppelklick oder Enter auf einen Spieler öffnet sein Fenster mit Attributen, Positionen, Fitness und Persönlichkeit."
+                           Opacity="0.55" TextWrapping="Wrap" FontSize="12" />
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
+      </TabItem>
+
+      <TabItem Header="Vereine">
+        <DockPanel Margin="0,6,0,0">
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+            <TextBox PlaceholderText="Verein suchen …" Text="{Binding ClubSearchText}" />
+            <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="12,0" Opacity="0.7"
+                       Text="{Binding Clubs.Count, StringFormat='{}{0} Vereine · Doppelklick oder Enter öffnet den Verein'}" />
+          </Grid>
+          <DataGrid x:Name="ClubGrid" ItemsSource="{Binding Clubs}" SelectedItem="{Binding SelectedClub}"
+                    DoubleTapped="OnClubDoubleTapped" KeyDown="OnClubGridKeyDown"
+                    IsReadOnly="True" CanUserSortColumns="True" GridLinesVisibility="Horizontal" HeadersVisibility="Column">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Verein" Binding="{Binding Name}" Width="3*" />
+              <DataGridTextColumn Header="Spieler" Binding="{Binding PlayerCount}" Width="90" />
+              <DataGridTextColumn Header="Ø CA" Binding="{Binding AverageAbility}" Width="80" />
+              <DataGridTextColumn Header="Beste CA" Binding="{Binding BestAbility}" Width="90" />
+              <DataGridTextColumn Header="Gehälter/Woche" Binding="{Binding WageSum, StringFormat='{}{0:N0} £'}" Width="150" />
+              <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="90" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </DockPanel>
+      </TabItem>
+    </TabControl>
   </DockPanel>
 </Window>
