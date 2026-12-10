@@ -19,8 +19,8 @@ public class Fm27LayoutTests
 {
     private const ulong Module = 0x7FFF_E2BD_0000;
     private const ulong Heap = 0x1C5_0000_0000;
-    private const long PlayerVtable = 0x4E89908;
-    private const long PlayerWithRoleVtable = 0x50EB028;
+    private const long PlayerVtable = 0x4EE5B68;
+    private const long PlayerWithRoleVtable = 0x5141D78;
     private static readonly DateOnly Today = new(2026, 12, 7);
 
     private static OffsetConfig Config { get; } =
@@ -33,14 +33,14 @@ public class Fm27LayoutTests
 
         public World()
         {
-            Memory.RegisterModule("game_plugin.dll", Module, 0x1849A000);
+            Memory.RegisterModule("game_plugin.dll", Module, 0x17FCC000);
             var slot = new byte[0x1000];
-            Memory.MapRegion(Module + 0x587B000, slot, writable: false);
+            Memory.MapRegion(Module + 0x58D8000, slot, writable: false);
             Memory.MapRegion(Heap, _heap);
 
             var g = Alloc(0x100);
             var vector = Alloc(0x18);
-            BinaryPrimitives.WriteUInt64LittleEndian(slot.AsSpan(0x820), g);
+            BinaryPrimitives.WriteUInt64LittleEndian(slot.AsSpan(0x630), g);
             Put(g + 0x80, vector);
 
             var thielmann = Person(PlayerVtable, 0x140, 91183032, "Jan", "Thielmann", "Jan Uwe Thielmann", 146, 2002,
